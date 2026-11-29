@@ -212,19 +212,16 @@ body.tab-setlist #modes{display:none}
 .prog-c .ps.pk,.prog-r .pc.pk{animation:pPick .26s cubic-bezier(.2,.9,.25,1.1);transform-origin:left center}
 .prog-h .sw{background:none;border:0;padding:0;font:inherit;color:var(--mut);cursor:pointer}
 .prog-h .sw.on{color:var(--acc)}
-.acc-r+.acc-r{border-top:1px solid var(--line);margin-top:6px;padding-top:2px}
-.acc-h{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;width:100%;background:none;border:0;padding:6px 0 2px;margin:0;color:var(--fg);font:inherit;letter-spacing:inherit;text-align:left;cursor:pointer}
-.acc-h .acc-l{display:flex;align-items:baseline;gap:8px;min-width:0}
-.acc-h .pn{font-weight:700;font-size:12px;letter-spacing:.06em}
-.acc-h .pc{font-size:10px;font-weight:400;color:var(--mut);letter-spacing:.06em}
-.acc-h .cv{color:var(--mut);transition:transform .25s}
-.acc-r.open .acc-h .cv{transform:rotate(180deg)}
-.acc-r.open .acc-h .pn{color:var(--acc)}   /* 開いている行 */
-.acc-h:hover .pn{color:var(--acc)}
-.acc-h .prog-b,.acc-h .prog-c{grid-column:1 / -1}
-.acc-h .pc.pk{animation:pPick .26s cubic-bezier(.2,.9,.25,1.1);transform-origin:left center}
-.acc-r>.prog-d{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
-.acc-r.open>.prog-d{grid-template-rows:1fr}   /* 開いている一覧(曲 / ライブ)の文字を強調 */
+.tb-h{display:flex;align-items:flex-end;gap:14px}
+.tb-t{flex:0 1 auto;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;padding:4px 2px 5px;margin:0;background:none;border:0;border-bottom:2px solid transparent;color:var(--mut);font:inherit;letter-spacing:.06em;white-space:nowrap;cursor:pointer}
+.tb-t .pn{font-weight:700;font-size:12px}
+.tb-t .pc{font-size:10px;font-weight:400}
+.tb-t.sel{color:var(--fg);border-bottom-color:var(--acc)}   /* 選んでいるタブ: 一覧が閉じていても分かる */
+.tb-t:hover{color:var(--acc)}
+.tb-t .pc.pk{animation:pPick .26s cubic-bezier(.2,.9,.25,1.1);transform-origin:left center}
+.tb-cv{margin-left:auto;padding:6px 4px;background:none;border:0;color:var(--mut);font:inherit;cursor:pointer;transition:transform .25s}
+.tb-cv:hover{color:var(--acc)}
+.prog.open .tb-cv{transform:rotate(180deg)}
 .otd{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:8px;padding:8px 12px;margin:4px 0 10px;background:var(--card)}
 .otd-h{display:flex;gap:10px;align-items:baseline;font:700 12px ui-monospace,monospace;letter-spacing:.08em;margin-bottom:2px}
 .otd-h .mut{color:var(--mut)}
@@ -273,7 +270,7 @@ dialog li a + .sm{margin-left:8px}
 .my-r.out{animation:pOut .2s cubic-bezier(.4,0,.8,.2) forwards;pointer-events:none}
 .my-c.pk{animation:pPick .24s cubic-bezier(.2,.9,.25,1.1)}
 .prog-r .ps.pk,.prog-r .pr-l.pk,.prog-r .mu.pk{animation:pPick .26s cubic-bezier(.2,.9,.25,1.1);transform-origin:left center}
-@media (prefers-reduced-motion:reduce){.prog.cin,.prog.cout,.my-r.in,.att-r.in,.my-r.out,.my-c.pk,.prog-r .ps.pk,.prog-r .pr-l.pk,.prog-r .mu.pk,.prog-c .ps.pk,.prog-r .pc.pk,.acc-h .pc.pk{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.prog.cin,.prog.cout,.my-r.in,.att-r.in,.my-r.out,.my-c.pk,.prog-r .ps.pk,.prog-r .pr-l.pk,.prog-r .mu.pk,.prog-c .ps.pk,.prog-r .pc.pk,.tb-t .pc.pk{animation:none!important}}
 .prog-d{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
 .prog.open .prog-d{grid-template-rows:1fr}
 .prog-d>div{overflow:hidden;min-height:0}
@@ -815,7 +812,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     saveAtt(); saveAttX(); saveAttS(); heardSet = null; refreshAttBtns(sid); progUpd();
   };
   let attOpenK = '';   // ATTENDEDカードで開いている行('song' / 'live' / '')
-  let attMode = (() => { try { return localStorage.getItem('su_att_mode') === 'song' ? 'song' : 'live'; } catch (e) { return 'live'; } })();   // ATTENDEDカードの表示: ライブ / 曲
+  let attMode = (() => { try { return localStorage.getItem('su_att_mode') === 'live' ? 'live' : 'song'; } catch (e) { return 'song'; } })();   // ATTENDEDカードの選択: 曲(HEARD) / ライブ(ATTENDED)
   let attSong = (() => { try { return localStorage.getItem('su_att_song') === 'rest' ? 'rest' : 'heard'; } catch (e) { return 'heard'; } })();   // SONGS表示の中: 聴いた曲 / まだ聴いていない曲
   const titleOfKey = k => { const s = SMAP.get(k); if (s) return s.title; for (const e of data.setlist) { const x = (e.songs || []).find(y => y && y.title && tkey(y.title) === k); if (x) return x.title; } return k; };
   const heardList = () => {   // 聴いた曲の一覧(getHeardと同じ条件)。曲ごとに、聴いたライブの数も数える
@@ -833,11 +830,12 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     const b = el('button', 'pt' + (sel ? ' sel' : '')); b.type = 'button'; b.append(el('span', 'pn', nm), el('span', 'pc', cn)); return b;
   };
   // ===== 進捗カードの共通部品: 行を縦に並べ、押した行の一覧だけが開く(MY PLAN / MY COLLECTION、HEARD / ATTENDED)。行ごとに、名前・数・バー・バーの意味を持つ =====
-  const accSync = (box, k) => box.querySelectorAll('.acc-r').forEach(r => { const on = r.dataset.k === k; r.classList.toggle('open', on); const h = r.querySelector('.acc-h'); if (h) h.setAttribute('aria-expanded', on ? 'true' : 'false'); });
-  const accRow = (key, name, count, bar, cap, open, dw, onTap) => {
-    const row = el('div', 'acc-r' + (open ? ' open' : '')), h = el('button', 'acc-h'), l = el('span', 'acc-l');
-    row.dataset.k = key; h.type = 'button'; h.setAttribute('aria-expanded', open ? 'true' : 'false');
-    l.append(el('span', 'pn', name), el('span', 'pc', count)); h.append(l, el('span', 'cv', '\u25BE'), bar, cap); h.onclick = () => onTap(key); row.append(h, dw); return row;
+  // ===== 進捗カードの共通部品: 横に並ぶ2つのタブと、1本のバー(選んだ側の進捗)、選んだ側の一覧(MY PLAN と MY COLLECTION、HEARD と ATTENDED) =====
+  const tabCard = (box, items, cur, open, onPick, onToggle) => {
+    const sel = items.find(x => x.key === cur) || items[0], head = el('div', 'tb-h'), cv = el('button', 'tb-cv', '\u25BE');
+    items.forEach(x => { const b = el('button', 'tb-t' + (x === sel ? ' sel' : '')); b.type = 'button'; b.setAttribute('aria-pressed', x === sel ? 'true' : 'false'); b.append(el('span', 'pn', x.name), el('span', 'pc', x.count)); b.onclick = () => { if (x === sel) onToggle(); else onPick(x.key); }; head.append(b); });
+    cv.type = 'button'; cv.setAttribute('aria-label', '一覧を開閉'); cv.setAttribute('aria-expanded', open ? 'true' : 'false'); cv.onclick = onToggle; head.append(cv);
+    box.classList.toggle('open', open); box.append(head, sel.bar, sel.cap, sel.dw);
   };
   const makeProg = () => {   // ATTENDEDカード: 初期はシンプル(進み具合だけ)、押すと詳細(行ったライブの一覧)が開閉する
     const box = el('div', 'prog'); let prevRows = null, lastS = 0, lastL = 0, lastKey = '';
@@ -868,13 +866,13 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
       prevRows = new Set(rows.map(l => l.sid));
       const dS = el('div', 'prog-d'), dL = el('div', 'prog-d'); dS.append(diS); dL.append(diL);
       const mkBar = (cls, pcv, lastv, setLast) => { const b = el('div', 'prog-b'), i = el('i', cls); i.style.width = (first ? pcv : lastv) + '%'; b.append(i); if (!first && lastv !== pcv) requestAnimationFrame(() => requestAnimationFrame(() => { i.style.width = pcv + '%'; })); return b; };
-      const barS = mkBar('', pcS, lastS), barL = mkBar('lv', pcL, lastL);   // 行ごとのバー: 曲(これまでの色)・ライブ(サブカラー)
-      const capS = el('div', 'prog-c', '聴いた曲 ' + n + ' / ' + tot + '\uff08' + pcS + '%\uff09'), capL = el('div', 'prog-c', '行ったライブ ' + pastAtt + ' / ' + pastAll + '\uff08' + pcL + '%\uff09');
-      const togAtt = k => { attOpenK = attOpenK === k ? '' : k; accSync(box, attOpenK); if (attOpenK) cascade(Array.from(box.querySelectorAll('.acc-r.open .att-r, .acc-r.open .prog-h')), 50, 10); };   // 押した行だけ開く(もう一度押すと閉じる。開いている行があれば、ほかの行は閉じる)
-      const rowS = accRow('song', 'HEARD', n + ' / ' + tot + ' SONGS', barS, capS, attOpenK === 'song', dS, togAtt), rowL = accRow('live', 'ATTENDED', pastAtt + ' / ' + pastAll + ' LIVES', barL, capL, attOpenK === 'live', dL, togAtt);
-      if (!first && key !== lastKey) [rowS, rowL].forEach(rw => rw.querySelectorAll('.pc').forEach(x => x.classList.add('pk')));
+      const barS = mkBar('', pcS, lastS), barL = mkBar('lv', pcL, lastL);   // 曲(これまでの色)・ライブ(サブカラー)のバー。表示するのは、選んでいる側の1本
+      const capS = el('div', 'prog-c', '聴いた曲 ' + n + ' / ' + tot + ' (' + pcS + '%)'), capL = el('div', 'prog-c', '行ったライブ ' + pastAtt + ' / ' + pastAll + ' (' + pcL + '%)');
+      const togOpen = () => { attOpen = !attOpen; box.classList.toggle('open', attOpen); const c = box.querySelector('.tb-cv'); if (c) c.setAttribute('aria-expanded', attOpen ? 'true' : 'false'); if (attOpen) cascade(Array.from(box.querySelectorAll('.att-r, .prog-h')), 50, 10); };   // 開閉は、選んでいる側の一覧だけ
+      const pickT = k => { attMode = k; try { localStorage.setItem('su_att_mode', k); } catch (e) {} fill(); };
+      tabCard(box, [{ key: 'song', name: 'HEARD', count: n + ' / ' + tot + ' SONGS', bar: barS, cap: capS, dw: dS }, { key: 'live', name: 'ATTENDED', count: pastAtt + ' / ' + pastAll + ' LIVES', bar: barL, cap: capL, dw: dL }], attMode, attOpen, pickT, togOpen);
+      if (!first && key !== lastKey) box.querySelectorAll('.tb-t .pc').forEach(x => x.classList.add('pk'));
       lastS = pcS; lastL = pcL; lastKey = key;
-      box.append(rowS, rowL);
     };
     fill(); progUpd = fill; return box;
   };
@@ -916,9 +914,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     const nx = up[0]; let nt = '予定なし';
     if (nx) { const d = nx.d || '', n = d.length === 8 ? Math.round((dayOf(d) - dayOf(t)) / 864e5) : null; nt = '次 ' + (d.length >= 8 ? fmtW(d).slice(5) : myDate(d)) + (n === null ? '' : n === 0 ? ' 本日' : ' あと' + n + '日'); }
     const colAll = INFOS.filter(colTarget), colTot = colAll.length, colN = colAll.filter(i => colHas(myKeyOf(i))).length;   // COLLECTION: 手元に残る対象の総数と、追加した数
-    const ps = el('span', 'ps' + (od.length ? ' od' : ''), MY.length ? '未完了 ' + todo.length + (od.length ? ' / 期限切れ ' + od.length : '') : '予定なし');
-    if (dn.length) { ps.append(document.createTextNode(' / ')); ps.append(el('span', 'dn', '完了 ' + dn.length)); }   // サブ色の部分: 完了済み   // 予定のバーの意味
-    if (myPulse) ps.classList.add('pk');
+
     const diC = el('div'), diP = el('div');
     const row = (x, dim) => { const late = !dim && myEnd(x.d) < t, w = el('div', 'my-r' + (dim ? ' dn' : '') + (late ? ' od' : '')), b = el('button', 'att-r'), ck = el('button', 'my-c' + (x.c ? ' on' : ''), x.c ? '\u2713' : ''); ck.type = 'button'; ck.setAttribute('aria-label', x.c ? '未完了に戻す' : '完了にする'); ck.onclick = () => { if (myBusy) return; const m = MY.find(y => y.k === x.k); if (!m) return; const fin = () => { myBusy = false; m.c = !m.c; saveMy(); myPulse = true; refreshMy(); }; if (!animOK()) { fin(); return; } myBusy = true; ck.classList.add('pk'); setTimeout(() => outThen(w, 'out', 200, fin), 130); }; b.type = 'button'; b.append(el('span', 'dt', myDate(x.d || '') + (myTimeOf(x) ? '  ' + myTimeOf(x) : '')), el('span', 't', x.t || '')); b.onclick = () => qGo(x.t || ''); const c = el('button', 'my-x', '\u2715'); c.type = 'button'; c.setAttribute('aria-label', 'MY PLANから外す'); c.onclick = () => { if (myBusy) return; myBusy = true; outThen(w, 'out', 200, () => { myBusy = false; const i = MY.findIndex(y => y.k === x.k); if (i >= 0) MY.splice(i, 1); saveMy(); myPulse = true; refreshMy(); }); }; w.append(ck, b, c); if (x.k === myNewK || (dim && myDoneIn)) w.classList.add('in'); return w; };
     {   // MY COLLECTION: 手元に残るもの(日付の新しい順)。✕で外す
@@ -933,14 +929,20 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     if (dn.length) { const tb = el('button', 'my-dn', myDone ? '完了済を隠す' : '完了済 ' + dn.length + '件を表示'); tb.type = 'button'; tb.onclick = () => { if (myBusy) return; if (myDone) { Array.from(diP.querySelectorAll('.my-r.dn')).forEach(n2 => outThen(n2, 'out', 0, () => {})); myBusy = true; setTimeout(() => { myBusy = false; myDone = false; refreshMy(); }, animOK() ? 200 : 0); } else { myDone = true; myDoneIn = true; refreshMy(); } }; diP.append(tb); if (myDone) dn.forEach(x => diP.append(row(x, true))); }
     }
     const dP = el('div', 'prog-d'), dC = el('div', 'prog-d'); dP.append(diP); dC.append(diC);
-    const barP = el('div', 'prog-b my'), tot = MY.length;   // 予定: 予定あり(ベースカラー)・期限切れ(アクセントカラー)・完了済(サブカラー)。予定がなければ色なし
-    if (tot) { const bi = (cls, n) => { if (!n) return; const i = el('i', cls); i.style.width = (n * 100 / tot) + '%'; barP.append(i); }; bi('up', up.length); bi('od', od.length); bi('dn', dn.length); }
+    const barP = el('div', 'prog-b my'), tot = MY.length;   // 予定: 完了(サブカラー)の進捗に、期限切れ(アクセントカラー)を続けて残す。残りは塗らない
+    if (tot) { const bi = (cls, n) => { if (!n) return; const i = el('i', cls); i.style.width = (n * 100 / tot) + '%'; barP.append(i); }; bi('dn', dn.length); bi('od', od.length); }
     const barC = el('div', 'prog-b my'); if (colTot) { const ci = el('i', 'col'); ci.style.width = (colN * 100 / colTot) + '%'; barC.append(ci); }   // コレクション: 追加した数 / 対象の総数
-    const capP = el('div', 'prog-c'); capP.append(ps);
-    const capC = el('div', 'prog-c', colTot ? '集めた ' + colN + ' / ' + colTot + '\uff08' + Math.round(colN * 100 / colTot) + '%\uff09' : '対象のものはまだありません');
-    const togMy = k => { myOpenK = myOpenK === k ? '' : k; accSync(box, myOpenK); if (myOpenK) cascade(Array.from(box.querySelectorAll('.acc-r.open .my-r, .acc-r.open .my-dn, .acc-r.open .prog-h')), 50, 10); };   // 押した行だけ開く(もう一度押すと閉じる)
-    const rowP = accRow('plan', 'MY PLAN', String(up.length), barP, capP, myOpenK === 'plan', dP, togMy), rowC = accRow('col', 'MY COLLECTION', colN + ' / ' + colTot, barC, capC, myOpenK === 'col', dC, togMy);
-    myNewK = ''; myDoneIn = false; myPulse = false; box.append(rowP, rowC); return box;
+    const capP = el('div', 'prog-c');
+    if (!tot) capP.append(el('span', 'ps', '予定なし'));
+    else {   // 進捗率 = 完了 / 予定の総数。期限切れは、数だけ別に残す
+      const ps = el('span', 'ps'); ps.append(el('span', 'dn', '完了 ' + dn.length), document.createTextNode(' / ' + tot + ' (' + Math.round(dn.length * 100 / tot) + '%)')); if (myPulse) ps.classList.add('pk'); capP.append(ps);
+      if (od.length) { capP.append(document.createTextNode(' / ')); capP.append(el('span', 'ps od', '期限切れ ' + od.length)); }
+    }
+    const capC = el('div', 'prog-c', colTot ? '集めた ' + colN + ' / ' + colTot + ' (' + Math.round(colN * 100 / colTot) + '%)' : '対象のものはまだありません');
+    const togMy = () => { myOpen = !myOpen; box.classList.toggle('open', myOpen); const c = box.querySelector('.tb-cv'); if (c) c.setAttribute('aria-expanded', myOpen ? 'true' : 'false'); if (myOpen) cascade(Array.from(box.querySelectorAll('.my-r, .my-dn, .prog-h')), 50, 10); };   // 開閉は、選んでいる側の一覧だけ
+    const pickM = k => { myMode = k; try { localStorage.setItem('su_my_mode', k); } catch (e) {} refreshMy(); };
+    myNewK = ''; myDoneIn = false; myPulse = false;
+    tabCard(box, [{ key: 'plan', name: 'MY PLAN', count: String(up.length), bar: barP, cap: capP, dw: dP }, { key: 'col', name: 'MY COLLECTION', count: colN + ' / ' + colTot, bar: barC, cap: capC, dw: dC }], myMode, myOpen, pickM, togMy); return box;
   };
   const refreshMy = () => {   // ボタンの表示と、カードを作り直す
     document.querySelectorAll('.btn.my, .btn.col').forEach(b => b._sync && b._sync());
