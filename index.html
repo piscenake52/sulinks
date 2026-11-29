@@ -380,6 +380,7 @@ body.ld #count::after{content:"";position:absolute;top:0;bottom:0;left:-40%;widt
 
 .hero-l{font-family:'Anton','Noto Sans JP',sans-serif;font-size:28px;line-height:1.1;letter-spacing:.04em;transform:skewX(-15.5deg);transform-origin:left bottom;transition:transform .26s cubic-bezier(.2,.9,.25,1.2);display:block;width:fit-content}
 .hero-h.flat .hero-l{transform:none}
+.hero-h.hid~.agenda,.hero-h.hid~.tlv,.hero-h.hid~.grid,.hero-h.hid~.more-b,.hero-h.hid~.card.empty{display:none}
 
 #sfc.nr .chip{animation:none!important}   /* ピンクの帯がまっすぐのときは、文字もまっすぐ */
 .hero:first-of-type .hero-l{font-size:28px}
@@ -766,6 +767,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const cascade = (nodes, step, cap) => { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; nodes.forEach((n, i) => { n.style.animation = n.classList.contains('hero-h') ? 'pFade .28s ease-out both' : 'pIn .34s cubic-bezier(.2,.9,.25,1.1) both'; n.style.animationDelay = Math.min(i, cap) * step + 'ms'; }); };
   const LOAD = 30;   // 一度に読み込む件数の目安(日ごとのまとまりを足して30件以上になるまで)
   const more = () => {
+    const hh = $('view').querySelectorAll('.hero-h'); if (hh.length && hh[hh.length - 1].classList.contains('hid')) return;
     seqN = 0; const f = document.createDocumentFragment(); let c = 0;
     const lim = list.chunk || LOAD; while (shown < list.length && c < lim) { const fn = list[shown++]; f.append(fn()); c += fn.n || 1; }
     if (mode === 'month') cascade(Array.from(f.querySelectorAll('.day-h, .card')), 45, 16);
@@ -1157,26 +1159,18 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     const g = c.closest('.day-g'); if (g) { const cs = g.querySelectorAll('.card.fold'); g.classList.toggle('xall', cs.length > 0 && Array.from(cs).every(x => x.classList.contains('open'))); rec(g); }   // 日の矢印の向き用: 全部開いていれば上向き
   };
   const setDay = (g, closed) => { g.classList.toggle('closed', closed); const h = g.querySelector(':scope > .day-h'); if (h) h.setAttribute('aria-expanded', closed ? 'false' : 'true'); rec(g); };
-  // 見出し(Today・Next・Before・After)を押すたびに: 全部を小さく開く、大きく開く(カードも全部)、閉じる、の順(今の開閉状況に合わせる)
-  const foldAll = getGroups => {
-    const gs = getGroups(), cardsOf = g => Array.from(g.querySelectorAll('.card.fold')), open = gs.filter(g => !g.classList.contains('closed'));
-    if (!gs.length) return;
-    const ts = Array.from(document.querySelectorAll('#view .tour-g')), setTour = (t, closed) => { t.classList.toggle('tclosed', closed); const th = t.querySelector(':scope > .tour-h'); if (th) th.setAttribute('aria-expanded', closed ? 'false' : 'true'); };
-    if (ts.length) {   // タイトル枠(ピンク帯)のある画面(LIVESの3つのタブ): 日付とカード半分開く(最初)、カードを全部開く、カードを閉じて日付だけ、日付を閉じてタイトルだけ、最初に戻る
-      const allCardsOpen = g => cardsOf(g).every(c => c.classList.contains('open'));
-      if (ts.every(t => t.classList.contains('tclosed'))) { ts.forEach(t => setTour(t, false)); gs.forEach(g => { setDay(g, false); cardsOf(g).forEach(c => setCard(c, false)); }); }
-      else if (gs.every(g => g.classList.contains('closed'))) ts.forEach(t => setTour(t, true));
-      else if (open.length === gs.length && gs.every(allCardsOpen)) gs.forEach(g => setDay(g, true));
-      else { ts.forEach(t => setTour(t, false)); gs.forEach(g => { setDay(g, false); cardsOf(g).forEach(c => setCard(c, true)); }); }
-      syncHero(); return;
-    }
-    if (!open.length) gs.forEach(g => { setDay(g, false); cardsOf(g).forEach(c => setCard(c, false)); });
-    else if (open.length < gs.length || open.some(g => cardsOf(g).some(c => !c.classList.contains('open')))) gs.forEach(g => { setDay(g, false); cardsOf(g).forEach(c => setCard(c, true)); });
-    else gs.forEach(g => setDay(g, true));
+  // 見出しを押すたびに: 日付も含めてすべて閉じる(見出しと年月ボタンだけ)、すべての日を小さく開く(カードは閉じた状態)を切り替える
+  const setTour = (t, closed) => { t.classList.toggle('tclosed', closed); const th = t.querySelector(':scope > .tour-h'); if (th) th.setAttribute('aria-expanded', closed ? 'false' : 'true'); };
+  const foldAll = (h, getGroups) => {
+    if (!h.classList.contains('hid')) { h.classList.add('hid'); syncHero(); return; }
+    h.classList.remove('hid');
+    Array.from(document.querySelectorAll('#view .tour-g')).forEach(t => setTour(t, false));
+    getGroups().forEach(g => { setDay(g, false); Array.from(g.querySelectorAll('.card.fold')).forEach(c => setCard(c, false)); });
+    syncHero();
   };
-  const syncHero = () => { document.querySelectorAll('.hero-h').forEach(h => { const ts = h.parentNode.querySelectorAll('.tour-g'), gs = h.parentNode.querySelectorAll(ts.length ? '.agenda > .day-g' : '.day-g'); h.classList.toggle('flat', (ts.length || gs.length) > 0 && Array.from(ts).every(t => t.classList.contains('tclosed')) && Array.from(gs).every(g => g.classList.contains('closed'))); }); };   // 見出しの帯がまっすぐになるのは、日付の帯だけが並ぶ画面では全部閉じたとき。タイトル枠のある画面では、全部の枠がタイトルだけになったとき
+  const syncHero = () => { document.querySelectorAll('.hero-h').forEach(h => { const ts = h.parentNode.querySelectorAll('.tour-g'), gs = h.parentNode.querySelectorAll(ts.length ? '.agenda > .day-g' : '.day-g'); h.classList.toggle('flat', h.classList.contains('hid') || (ts.length || gs.length) > 0 && Array.from(ts).every(t => t.classList.contains('tclosed')) && Array.from(gs).every(g => g.classList.contains('closed'))); }); };   // 見出しの帯がまっすぐになるのは、日付の帯だけが並ぶ画面では全部閉じたとき。タイトル枠のある画面では、全部の枠がタイトルだけになったとき
   let heroQ = 0; new MutationObserver(() => { if (heroQ) return; heroQ = requestAnimationFrame(() => { heroQ = 0; syncHero(); }); }).observe($('view'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });   // 日付の帯の開閉に合わせて、見出しの帯の形を切り替える
-  const headBtn = (h, getGroups) => { h.setAttribute('role', 'button'); h.tabIndex = 0; const go = () => { foldAll(getGroups); h.classList.remove('fl'); void h.offsetWidth; h.classList.add('fl'); setTimeout(() => h.classList.remove('fl'), 400); }; h.onclick = e => { if (e.target.closest('.prog')) return; go(); }; h.onkeydown = e => { if (e.target.closest('.prog')) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; };
+  const headBtn = (h, getGroups) => { h.setAttribute('role', 'button'); h.tabIndex = 0; const go = () => { foldAll(h, getGroups); h.classList.remove('fl'); void h.offsetWidth; h.classList.add('fl'); setTimeout(() => h.classList.remove('fl'), 400); }; h.onclick = e => { if (e.target.closest('.prog')) return; go(); }; h.onkeydown = e => { if (e.target.closest('.prog')) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; };
   const foldCard = c => {
     const hd = c.querySelector(':scope > .hd'); if (!hd) return c;
     const cx = el('div', 'cx'), inn = el('div', 'cxi'), bdg = hd.querySelector('.badge');
@@ -1471,12 +1465,10 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     arr.forEach(x => { (byD[x.l.date || ''] = byD[x.l.date || ''] || []).push(x); });
     Object.keys(byD).filter(Boolean).sort().forEach(k => inn.append(slDay(k, byD[k].sort((a, b) => timeCmp(a.l, b.l)))()));
     if (byD['']) { const g = el('div', 'grid'); byD[''].forEach(x => g.append(railify(slCard(x.l, x.hits, true)(), x.l))); inn.append(g); }
-    h.onclick = () => {   // 大分類タイトルを押すたびに、その枠だけ: 日付とカード半分開く(最初)、日付とカード全開、日付のみ、大分類タイトルのみ、最初に戻る
-      sec._user = true; const gs = Array.from(sec.querySelectorAll('.day-g')), cards = g => Array.from(g.querySelectorAll('.card.fold'));
-      if (sec.classList.contains('tclosed')) { sec.classList.remove('tclosed'); gs.forEach(g => { setDay(g, false); cards(g).forEach(c => setCard(c, false)); }); }
-      else if (gs.length && gs.every(g => g.classList.contains('closed'))) sec.classList.add('tclosed');
-      else if (gs.every(g => !g.classList.contains('closed') && cards(g).every(c => c.classList.contains('open')))) gs.forEach(g => setDay(g, true));
-      else gs.forEach(g => { setDay(g, false); cards(g).forEach(c => setCard(c, true)); });
+    h.onclick = () => {   // 押すたびに: 日付も含めてすべて閉じる(タイトルだけ)、すべての日を小さく開く(カードは閉じた状態)を切り替える
+      sec._user = true;
+      if (sec.classList.contains('tclosed')) { sec.classList.remove('tclosed'); sec.querySelectorAll('.day-g').forEach(g => { setDay(g, false); Array.from(g.querySelectorAll('.card.fold')).forEach(c => setCard(c, false)); }); }
+      else sec.classList.add('tclosed');
       h.setAttribute('aria-expanded', sec.classList.contains('tclosed') ? 'false' : 'true'); syncHero();
     };
     w.append(inn); sec.append(h, w); return sec;
@@ -1488,7 +1480,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     if (SET.att !== false) $('view').append(prog, rh); else { progUpd = () => {}; $('view').append(rh); }   // ATTEND(HEARD / ATTENDED)は、タブのすぐ下(見出しの上)。設定でOFFにできる
     let cp = !!prevSl;
     const body = (out, anchor) => {   // out: [{ l, hits }]。見出しの件数・年月チップ・日ごとの一覧を、anchorの後ろに作り直す
-      while (anchor.nextSibling) anchor.nextSibling.remove();
+      anchor.classList.remove('hid'); while (anchor.nextSibling) anchor.nextSibling.remove();
       const dated = out.filter(x => x.l.date), R = SLRS[vk]; let arr = out;
       if (dated.length) {
         const yn = dated.map(x => +x.l.date.slice(0, 4)), ys = [], hasY = {}, has = {};
