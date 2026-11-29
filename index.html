@@ -51,7 +51,7 @@ main{max-width:var(--w,980px);margin:0 auto;padding:10px var(--gx) calc(76px + v
 .grid{display:grid;grid-template-columns:1fr;gap:8px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 12px;display:flex;flex-direction:column;gap:3px;min-width:0}
 .meta{display:flex;justify-content:space-between;gap:8px;font:12px ui-monospace,monospace;color:var(--mut)}
-.ttl{font-size:15px;font-weight:700;overflow-wrap:anywhere;line-height:1.35}
+.ttl{font-size:15px;font-weight:700;overflow-wrap:anywhere;line-height:1.35;white-space:pre-line}
 .sub{color:var(--mut);font-size:12px;overflow-wrap:anywhere}
 .kw{font-size:12px;color:var(--acc)}
 .act{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
@@ -654,9 +654,10 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const memo = (m, s, f) => { let r = m.get(s); if (r === undefined) { r = f(s); if (s.length <= 200) { if (m.size > 30000) m.clear(); m.set(s, r); } } return r; };
   const norm = s => { s = String(s == null ? '' : s); return memo(NC, s, x => /^[\x00-\x7f]*$/.test(x) ? x.toLowerCase() : x.normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60))); };   // カタカナをひらがなにそろえる(どちらで入力しても探せる)
   const tkey = s => { s = String(s == null ? '' : s); return memo(TC, s, x => norm(x).replace(/[\u2019\u2018]/g, "'").replace(/\u22EF/g, '...').replace(/\s+/g, '')); };
+  const flat = s => String(s == null ? '' : s).replace(/\s*\n\s*/g, ' ');   // タイトルの改行は、カードの表示だけに使う。検索・一覧・ポップアップでは空白にする
   const fmt = d => /^\d{8}/.test(d || '') ? d.slice(0, 4) + '.' + d.slice(4, 6) + '.' + d.slice(6, 8) : '----.--.--';
   const SRC = { X: '#d4d4d8', IG: '#f472b6', TT: '#22d3ee', YT: '#ff4a2e', WEB: '#fbbf24', '--': '#94a3b8' };
-  const MAINC = ['LIVE', 'RELEASE', 'EVENT', 'TV', 'RADIO', 'FUNCTION'], BC = { LIVE: '#4ade80', RELEASE: '#c084fc' };
+  const MAINC = ['LIVE', 'RELEASE', 'EVENT', 'TV', 'RADIO', 'FUNCTION'], BC = { LIVE: '#4ade80', TOUR: '#2dd4bf', FES: '#a3e635', EVENT: '#fb923c', RELEASE: '#c084fc', 'RELEASE EVENT': '#e879f9', TV: '#60a5fa', RADIO: '#fbbf24', FUNCTION: '#f472b6', X: '#d4d4d8', SNS: '#d4d4d8', INSTAGRAM: '#d4d4d8', TIKTOK: '#d4d4d8', YOUTUBE: '#ff4a2e', WEB: '#94a3b8' }, bcOf = lab => BC[lab] || '#94a3b8';   // カテゴリの枠の色は、種別ごとに固定(URLの種類では変えない)
   const badgeOf = i => MAINC.find(k => i.cats.indexOf(k) >= 0) || SRCCAT[i.src] || i.cats[0] || i.contents || '--';
   const srcOf = u => { const h = String(u || '').toLowerCase(); return !h ? '--' : /x\.com|twitter\.com/.test(h) ? 'X' : /instagram\.com/.test(h) ? 'IG' : /tiktok\.com/.test(h) ? 'TT' : /youtu\.be|youtube\.com/.test(h) ? 'YT' : 'WEB'; };
   const CATS = { LIVE: ['LIVE'], TOUR: ['TOUR'], RELEASE: ['RELEASE', 'CD', 'BD', 'DVD', 'DIGITAL', 'MUSICCARD', 'GOODS', 'BOOK', 'MAGAZINE', 'NEWSPAPER'], EVENT: ['EVENT', 'FANMEETING', 'RELEASEEVENT', 'STAGE', 'TICKET', 'ANNIVERSARY', 'BIRTHDAY', 'DEBUT', 'FORMATION', 'CAMPAIGN'], TV: ['TV'], RADIO: ['RADIO'], FUNCTION: ['FANCLUB'], SNS: ['SNS', 'YOUTUBE'], WEB: ['WEB'] };
@@ -710,16 +711,16 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     });
     data.videos.forEach(v => { if (v && (v.song == null || v.song === '') && okUrl(v.url)) POOL.push({ title: v.title, url: v.url }); });
     const LV = new Map();   // setlistid → ライブ(会場名をログのカードにも出すため)
-    LIVES = data.setlist.map(e => ({ kind: 'live', cats: ['LIVE'], ltype: String(e.cat || '').toUpperCase(), lgroup: '', ltitle: '', open: String(e.open || ''), time: String(e.setlistid || '').slice(8, 12), sid: e.setlistid, date: String(e.setlistid || '').slice(0, 8), title: e.title || 'SETLIST', venue: e.venue || '', area: e.area || '', tour: e.tour || '', lkind: lkOf(e), mem: memNames(e.member), yo: [].concat(e.yomi || []).map(String), enc: (e.songs || []).filter(s => s && isEnc(s)).map(s => s.title), fst: (e.songs || []).filter(s => s && isFirst(s)).map(s => s.title), n: (e.songs || []).length, hay: norm([e.title, e.venue, e.area, e.tour, e.cat, e.kind, e.setlistid].concat(memNames(e.member), memYomi(e.member), [].concat(e.yomi || []).map(String), (e.songs || []).some(s => s && isEnc(s)) ? ['encore'] : [], (e.songs || []).some(s => s && isFirst(s)) ? ['初演'] : [], (e.songs || []).map(s => s && s.title)).join(' ')) })); LIVES.forEach(l => LV.set(l.sid, l));
+    LIVES = data.setlist.map(e => ({ kind: 'live', cats: ['LIVE'], ltype: String(e.cat || '').toUpperCase(), lgroup: '', ltitle: '', open: String(e.open || ''), time: String(e.setlistid || '').slice(8, 12), sid: e.setlistid, date: String(e.setlistid || '').slice(0, 8), title: flat(e.title) || 'SETLIST', td: e.title || '', venue: e.venue || '', area: e.area || '', tour: e.tour || '', lkind: lkOf(e), mem: memNames(e.member), yo: [].concat(e.yomi || []).map(String), enc: (e.songs || []).filter(s => s && isEnc(s)).map(s => s.title), fst: (e.songs || []).filter(s => s && isFirst(s)).map(s => s.title), n: (e.songs || []).length, hay: norm([flat(e.title), e.venue, e.area, e.tour, e.cat, e.kind, e.setlistid].concat(memNames(e.member), memYomi(e.member), [].concat(e.yomi || []).map(String), (e.songs || []).some(s => s && isEnc(s)) ? ['encore'] : [], (e.songs || []).some(s => s && isFirst(s)) ? ['初演'] : [], (e.songs || []).map(s => s && s.title)).join(' ')) })); LIVES.forEach(l => LV.set(l.sid, l));
     const tgs = new Map(); LIVES.forEach(l => { if (l.tour && (l.ltype === 'TOUR' || l.lkind === 'RELEASE EVENT')) { const k = norm(l.tour); if (!tgs.has(k)) tgs.set(k, []); tgs.get(k).push(l); } });   // ツアーとリリースイベントだけ、同じ名前のライブを日付順に並べて何公演目かを付ける
     tgs.forEach(a => { a.sort((x, y) => String(x.sid).localeCompare(String(y.sid))); if (a.length > 1) a.forEach((l, n) => { l.tno = n + 1; l.tcnt = a.length; }); });
     const seen = new Set();
     INFOS = [];
     data.logs.forEach(o => {
       const k = [o.date, o.time, o.contents, o.title, o.url].join('_'); if (seen.has(k)) return; seen.add(k);
-      const title = o.display_pc || o.title || '', mem = memNames([].concat(o.groups || [], o.relations || [])), memr = memYomi([].concat(o.groups || [], o.relations || [])), yo = [].concat(o.yomi || []).map(String);
+      const td = o.display_pc || o.title || '', title = flat(td), mem = memNames([].concat(o.groups || [], o.relations || [])), memr = memYomi([].concat(o.groups || [], o.relations || [])), yo = [].concat(o.yomi || []).map(String);
       const og0 = String(o.origin || '').toUpperCase(), org = ORG.indexOf(og0) >= 0 ? og0 : ([].concat(o.groups || []).indexOf('OFFICIAL') >= 0 ? 'OFFICIAL' : '');   // 出典: srcの値。無くてもmembersにOFFICIALがあればOFFICIAL
-      INFOS.push({ kind: 'info', org, live: LV.get(o.setlistid) || null, rel: String(o.release || ''), mem, yo, venue: (LV.get(o.setlistid) || {}).venue || '', open: String((LV.get(o.setlistid) || {}).open || ''), cats: catOf(o.contents, srcOf(o.url)), date: o.date || '', time: o.time || '', title, url: o.url, src: srcOf(o.url), contents: o.contents || '', sid: o.setlistid, hay: norm([title, o.title, o.contents, o.date].concat(o.tags || [], o.relations || [], mem, memr, yo, org).join(' ')) });
+      INFOS.push({ kind: 'info', org, live: LV.get(o.setlistid) || null, rel: String(o.release || ''), mem, yo, venue: (LV.get(o.setlistid) || {}).venue || '', open: String((LV.get(o.setlistid) || {}).open || ''), cats: catOf(o.contents, srcOf(o.url)), date: o.date || '', time: o.time || '', title, td, url: o.url, src: srcOf(o.url), contents: o.contents || '', sid: o.setlistid, hay: norm([title, flat(o.title), o.contents, o.date].concat(o.tags || [], o.relations || [], mem, memr, yo, org).join(' ')) });
     });
     const used = new Set(data.logs.map(o => o.setlistid).filter(Boolean)); ALL = INFOS;   // LINKSに出す項目は、すべてlogsの行(曲・ライブはSETLIST画面で見る)
     sugDirty = true; statsDirty = true; buildSl(); if (ready()) { render(); calRefresh(); }
@@ -745,7 +746,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     const e = data.setlist.find(x => x.setlistid === sid), b = $('dbody'), hs = [].concat(hl || []).map(tkey); b.innerHTML = '';
     if (!e) b.append(el('div', 'sub', 'SETLIST NOT FOUND'));
     else {
-      b.append(el('h2', '', e.title || 'SETLIST'), (() => { const sd = el('div', 'sub'); sd.append(el('span', 'dt', fmtW(sid)), document.createTextNode(e.venue ? '  ' + e.venue : '')); return sd; })());
+      b.append(el('h2', '', flat(e.title) || 'SETLIST'), (() => { const sd = el('div', 'sub'); sd.append(el('span', 'dt', fmtW(sid)), document.createTextNode(e.venue ? '  ' + e.venue : '')); return sd; })());
       const syncs = []; if (SET.card !== false) { const ar = el('div', 'act'); ar.append(attBtn(sid, null, () => syncs.forEach(f => f()))); b.append(ar); }   // ATTENDEDカードを非表示にしているときは、ポップアップのボタンも出さない
       const ol = el('ol');
       (e.songs || []).filter(s => s && s.title).slice().sort((x, y) => (x.order || 0) - (y.order || 0)).forEach((s, i) => {
@@ -1033,13 +1034,13 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     c.append(a, pn); botRow(c, it, l.sid);
   };
   const liveCard = (l, nd) => () => {
-    const c = el('div', 'card'); head(c, l.date, cbdg(l.lkind || 'LIVE', '#4ade80', () => goLab(l.lkind || 'LIVE')), l.title, nd);
+    const c = el('div', 'card'); head(c, l.date, cbdg(l.lkind || 'LIVE', bcOf(l.lkind || 'LIVE'), () => goLab(l.lkind || 'LIVE')), l.title, nd);
     liveMeta(c, l);
     const a = el('div', 'act'), b = el('button', 'btn main', 'SETLIST'); b.onclick = () => openSet(l.sid); a.append(b, myBtn(l)); c.append(a); return c;
   };
   const infoCard = (i, nd) => () => {
     const c = el('div', 'card'), lv = i.live, lab = lv ? liveLab(lv) : badgeOf(i), ob = openBtn(i);   // setlistにつながるログは、LIVESと同じ内容(setlistのデータ)で出す
-    head(c, i.date, cbdg(lab, BC[lab] || SRC[i.src] || '#4ade80', () => goLab(lab)), i.title, nd, i.url);
+    head(c, i.date, cbdg(lab, bcOf(lab), () => goLab(lab)), i.td || i.title, nd, i.url);
     if (lv) { liveMeta(c, lv); liveActs(c, lv, i, undefined, ob ? [ob] : []); return c; }
     const cr = []; i.mem.forEach(n => cr.push({ t: n, fn: () => qGo(n) }));
     if (cr.length) c.append(chipRow(cr));
@@ -1354,18 +1355,18 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     const nk = ks.find(k => k > t);   // Next = 今日より後で、最初に予定がある日だけ(その日の予定はすべて表示)
     list = []; shown = 0;
     const nextSec = hero('Next', nk ? [[nk, by[nk]]] : [], '次の予定はありません', '次のSARD UNDERGROUND');
-    // MORE: 押すたびに次の予定の日を1日ずつ追加(最大3回)。その先は、つづきの案内(AFTERへ)。タブを移って戻っても、追加した日数は覚えている(画面を更新すると Next だけに戻る)
+    // MORE: 押すたびに次の予定の日を1日ずつ追加(Nextと合わせて最大3日)。その先は、つづきの案内(AFTERへ)。タブを移って戻っても、追加した日数は覚えている(画面を更新すると Next だけに戻る)
     const rest = nk ? ks.filter(k => k > nk) : [];
     if (rest.length) {
       const tv = nextSec.querySelector('.tlv'), b = el('button', 'more-b'); let used = 0; b.type = 'button';
       const mkDay = k => { const gp = el('div', 'day-g'), dr = el('div', 'day-h'), g = el('div', 'grid'); dr.append(dateEl(k), ato(k)); by[k].forEach(i => g.append(railify(cardOf(i, true)(), i))); gp.append(dr, g); return foldify(gp); };
       const draw = () => {
         b.textContent = ''; const k = rest[used];
-        if (used < 3 && k) { b.append(el('span', 'more-l', 'その次のSARD UNDERGROUND'), el('span', 'chv')); b.onclick = () => { b.classList.add('pr'); setTimeout(() => b.classList.remove('pr'), 300); const gp = mkDay(k); tv.insertBefore(gp, b); used++; moreUsed = used; openSeq([gp]); draw(); }; }
+        if (used < 2 && k) { b.append(el('span', 'more-l', 'その次のSARD UNDERGROUND'), el('span', 'chv')); b.onclick = () => { b.classList.add('pr'); setTimeout(() => b.classList.remove('pr'), 300); const gp = mkDay(k); tv.insertBefore(gp, b); used++; moreUsed = used; openSeq([gp]); draw(); }; }
         else if (k) { b.classList.remove('pr'); b.append(el('span', 'more-l', 'つづきのSARD UNDERGROUND'), el('span', 'chv go')); b.onclick = () => { b.classList.add('pr'); setTimeout(() => goSec('future'), 220); }; }
         else b.remove();
       };
-      for (; used < Math.min(3, moreUsed) && rest[used]; used++) { const gp = mkDay(rest[used]); tv.append(gp); openSeq([gp]); }   // 前に追加した日を、そのまま出す
+      for (; used < Math.min(2, moreUsed) && rest[used]; used++) { const gp = mkDay(rest[used]); tv.append(gp); openSeq([gp]); }   // 前に追加した日を、そのまま出す
       draw(); if (rest[used]) tv.append(b);   // ボタンも縦線の中に入れて、線をつなぐ(追加できる日がもうないときは、ボタンを置かない)
     }
     cascade(Array.from($('view').querySelectorAll('.hero-h, .day-h, .card')), 70, 10);
@@ -1440,7 +1441,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   };
   const slCard = (l, hits, nd) => () => {
     const c = el('div', 'card'), kid = { 'FES': 'fes', 'RELEASE EVENT': 'relev', 'EVENT': 'event' }[l.lkind], lab = liveLab(l);
-    head(c, l.date, cbdg(lab, BC[lab] || '#4ade80', () => { if (!kid) return; if (qs.trim()) { qs = ''; $('q').value = ''; } if (slOn.indexOf(kid) < 0) toggleSl(kid); else render(); }), l.ltitle || l.title, !!nd);   // カードのタイトルは、ログのタイトルがあればそれ
+    head(c, l.date, cbdg(lab, bcOf(lab), () => { if (!kid) return; if (qs.trim()) { qs = ''; $('q').value = ''; } if (slOn.indexOf(kid) < 0) toggleSl(kid); else render(); }), l.ltitle || l.td || l.title, !!nd);   // カードのタイトルは、ログのタイトルがあればそれ
     liveMeta(c, l);
     if (hits.length) c.append(el('div', 'kw', 'MATCH ' + hits.length + ': ' + hits.slice(0, 3).join(' / ') + (hits.length > 3 ? ' ...' : '')));
     liveActs(c, l, l, hits); return c;
@@ -1826,7 +1827,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   (() => {
     const btn = $('calBtn'), pop = el('div', 'cal-pop'); pop.hidden = true; document.body.appendChild(pop);
     const WD = ['日', '月', '火', '水', '木', '金', '土'];
-    const KINDS = [['LIVE', 'LIVE', 'dm', '#4ade80'], ['REL', 'RELEASE', 'sq', '#c084fc'], ['X', 'X', '', '#d4d4d8'], ['IG', 'INSTAGRAM', '', '#f472b6'], ['TT', 'TIKTOK', '', '#22d3ee'], ['YT', 'YOUTUBE', '', '#ff4a2e'], ['WEB', 'WEB', '', '#fbbf24'], ['ETC', 'OTHER', '', '#94a3b8']];
+    const KINDS = [['LIVE', 'dm'], ['TOUR', ''], ['FES', ''], ['EVENT', ''], ['RELEASE', 'sq'], ['RELEASE EVENT', ''], ['TV', ''], ['RADIO', ''], ['FUNCTION', ''], ['SNS', ''], ['YOUTUBE', ''], ['WEB', ''], ['OTHER', '']].map(k => [k[0], k[0], k[1], bcOf(k[0])]);   // マークは、カードのカテゴリの枠と同じ種別・同じ色(X・INSTAGRAM・TIKTOK は SNS にまとめる)
     const pad = n => String(n).padStart(2, '0'), ymd = (y, m, d) => '' + y + pad(m + 1) + pad(d);
     const todayStr = () => { const t = new Date(); return ymd(t.getFullYear(), t.getMonth(), t.getDate()); };
     const selStr = () => { const d = $('q').value.replace(/\D/g, ''); return /^\d{8}$/.test(d) ? d : ''; };
@@ -1835,8 +1836,9 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     try { legend = localStorage.getItem('su_legend') !== '0'; } catch (e) {}
     const marks = () => {
       const m = {}, add = (d, k) => { if (/^\d{8}$/.test(d || '')) (m[d] = m[d] || new Set()).add(k); };
-      INFOS.forEach(i => { add(i.date, i.src === '--' ? 'ETC' : i.src); if (i.contents === 'LIVE') add(i.date, 'LIVE'); });
-      LIVES.forEach(l => add(l.date, 'LIVE')); SONGS.forEach(s => add(s.date, 'REL')); return m;
+      const kd = lab => { const k = ['X', 'INSTAGRAM', 'TIKTOK'].indexOf(lab) >= 0 ? 'SNS' : lab; return KINDS.some(x => x[0] === k) ? k : 'OTHER'; };
+      INFOS.forEach(i => add(i.date, kd(i.live ? liveLab(i.live) : badgeOf(i))));
+      LIVES.forEach(l => add(l.date, kd(liveLab(l)))); SONGS.forEach(s => add(s.date, 'RELEASE')); return m;
     };
     const bt = (cls, txt, fn) => { const b = el('button', cls, txt); b.type = 'button'; b.onclick = fn; return b; };
     const place = () => {
