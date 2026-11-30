@@ -146,7 +146,8 @@ jobs:
                   if s and s not in ids and not re.fullmatch(r's\d{5}', str(s)): v['song'] = song_rec(s)['id']
               for k in KINDS:
                   os.makedirs(f'data/{k}', exist_ok=True)
-                  json.dump(D[k], open(f'data/{k}/{k}.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+                  with open(f'data/{k}/{k}.json', 'w', encoding='utf-8', newline='\n') as f:   # 1件1行で書き出す(整形を保つ)
+                      f.write('[]\n' if not D[k] else '[\n' + ',\n'.join(json.dumps(o, ensure_ascii=False, separators=(',', ':')) for o in D[k]) + '\n]\n')
           PY
       - name: commit data, then version.json
         run: |
