@@ -995,7 +995,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const hm4 = x => /^\d{4}$/.test(x) ? x.slice(0, 2) + ':' + x.slice(2) : x;
   const liveLab = l => l.lkind || 'LIVE';   // ライブの帯の表記(LINKSとLIVESで共通)
   const liveMeta = (c, l) => {   // ライブの会場の行・メンバー・ENCORE/初演のタグ(LINKSとLIVESで共通。曲数が0のときは出さない)
-    const toks = [l.tno ? l.tno + ' / ' + l.tcnt + '公演' : '', l.open ? '開場 ' + hm4(l.open) : '', l.venue ? { v: l.venue } : '', l.n ? l.n + ' SONGS' : ''].filter(Boolean);   // エリアは出さない(タイトルに「○○公演」と入れる)
+    const toks = [l.open ? '開場 ' + hm4(l.open) : '', l.venue ? { v: l.venue } : '', l.n ? l.n + ' SONGS' : ''].filter(Boolean);   // エリアは出さない(タイトルに「○○公演」と入れる)
     if (toks.length) {
       const s = el('div', 'sub');
       toks.forEach((x, ix) => { if (ix) s.append(document.createTextNode(' / ')); if (typeof x === 'string') s.append(document.createTextNode(x)); else { s.append(document.createTextNode(x.v + ' ')); const a = el('a', 'mp', '\u2197'); a.href = mapUrl(l); a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('aria-label', '地図'); s.append(a); } });   // 会場名の右の矢印を押すと地図が開く
