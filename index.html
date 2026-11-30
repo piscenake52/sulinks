@@ -1171,7 +1171,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   };
   const setDay = (g, closed) => { g.classList.toggle('closed', closed); const h = g.querySelector(':scope > .day-h'); if (h) h.setAttribute('aria-expanded', closed ? 'false' : 'true'); rec(g); };
   // 見出しを押すたびに: 日付を小さく開く(カードは閉じた状態。最初の表示)、カードを全部開く、見出しと年月ボタンだけ(タイトル枠のある画面では、見出しと年月ボタンとタイトルだけ)、の順
-  const setTour = (t, closed) => { t.classList.toggle('tclosed', closed); const th = t.querySelector(':scope > .tour-h'); if (th) th.setAttribute('aria-expanded', closed ? 'false' : 'true'); };
+  const setTour = (t, closed) => { t._user = true; tIO.unobserve(t); t.classList.toggle('tclosed', closed); const th = t.querySelector(':scope > .tour-h'); if (th) th.setAttribute('aria-expanded', closed ? 'false' : 'true'); };
   const foldAll = (h, getGroups) => {
     const gs = getGroups(), cardsOf = g => Array.from(g.querySelectorAll('.card.fold')), ts = Array.from(document.querySelectorAll('#view .tour-g'));
     if (!gs.length && !ts.length) { h.classList.toggle('hid'); syncHero(); return; }   // 日付がない見出し(予定なし)は、中身を隠す・出すだけ
