@@ -700,7 +700,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const build = () => {
     const sid2 = new Map(data.songs.filter(o => o && o.id != null).map(o => [String(o.id), o]));   // 曲IDから曲を引く
     data.setlist.forEach(e => (e.songs || []).forEach(s => { const f = s && s.song != null ? sid2.get(String(s.song)) : null; if (f) { s.title = f.title; if (f.original) s.original = f.original; } }));
-    const vids = new Map(); data.videos.forEach(v => { if (v && v.song != null && v.song !== '') { const k = String(v.song); if (!vids.has(k)) vids.set(k, []); vids.get(k).push({ label: v.label, url: v.url }); } });
+    const vids = new Map(); data.videos.forEach(v => { if (v && v.song != null && v.song !== '') { const k = String(v.song); if (!vids.has(k)) vids.set(k, []); vids.get(k).push({ label: v.label, url: v.url, lyric: v.lyric }); } });
     const tours = new Map();
     data.setlist.forEach(e => (e.songs || []).forEach(s => { if (s && s.title) { const k = tkey(s.title); if (!tours.has(k)) tours.set(k, []); tours.get(k).push(e); } }));
     SONGS = []; POOL = [];
@@ -709,9 +709,9 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
       SONGS.push({ kind: 'song', cats: ['RELEASE'], albums: al, singles: sg, yo, ori, o, title: o.title, date: o.release || '', kw, vs, tours: (tours.get(tkey(o.title)) || []).slice().sort((a, b) => b.setlistid.localeCompare(a.setlistid)),
         hay: norm([o.title, o.release].concat(kw, vs.map(v => v.label), al, sg, yo, ori).join(' ')) });
       if (okUrl(o.link)) POOL.push({ title: o.title, url: o.link, song: o });
-      vs.forEach(v => { if (okUrl(v.url)) POOL.push({ title: o.title, label: v.label, url: v.url, song: o }); });
+      vs.forEach(v => { if (okUrl(v.url)) POOL.push({ title: o.title, label: v.label, url: v.url, lyric: v.lyric, song: o }); });
     });
-    data.videos.forEach(v => { if (v && (v.song == null || v.song === '') && okUrl(v.url)) POOL.push({ title: v.title, url: v.url }); });
+    data.videos.forEach(v => { if (v && (v.song == null || v.song === '') && okUrl(v.url)) POOL.push({ title: v.title, url: v.url, lyric: v.lyric }); });
     const LV = new Map();   // setlistid → ライブ(会場名をログのカードにも出すため)
     LIVES = data.setlist.map(e => ({ kind: 'live', cats: ['LIVE'], ltype: String(e.cat || '').toUpperCase(), lgroup: '', ltitle: '', open: String(e.open || ''), time: String(e.setlistid || '').slice(8, 12), sid: e.setlistid, date: String(e.setlistid || '').slice(0, 8), title: flat(e.title) || 'SETLIST', td: e.title || '', venue: e.venue || '', area: e.area || '', tour: e.tour || '', lkind: lkOf(e), mem: memNames(e.member), yo: [].concat(e.yomi || []).map(String), enc: (e.songs || []).filter(s => s && isEnc(s)).map(s => s.title), fst: (e.songs || []).filter(s => s && isFirst(s)).map(s => s.title), n: (e.songs || []).length, hay: norm([flat(e.title), e.venue, e.area, e.tour, e.cat, e.kind, e.setlistid].concat(memNames(e.member), memYomi(e.member), [].concat(e.yomi || []).map(String), (e.songs || []).some(s => s && isEnc(s)) ? ['encore'] : [], (e.songs || []).some(s => s && isFirst(s)) ? ['初演'] : [], (e.songs || []).map(s => s && s.title)).join(' ')) })); LIVES.forEach(l => LV.set(l.sid, l));
     const tgs = new Map(); LIVES.forEach(l => { if (l.tour && (l.ltype === 'TOUR' || l.lkind === 'RELEASE EVENT')) { const k = norm(l.tour); if (!tgs.has(k)) tgs.set(k, []); tgs.get(k).push(l); } });   // ツアーとリリースイベントだけ、同じ名前のライブを日付順に並べて何公演目かを付ける
@@ -1069,7 +1069,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     const cw = ch => { const c = ch.codePointAt(0); return c >= 0x2E80 || (c >= 0xFF00 && c <= 0xFFEF) || (c >= 0x2500 && c <= 0x257F) || c > 0xFFFF ? 1 : ch === ' ' ? .35 : (ch >= 'A' && ch <= 'Z') ? .75 : /[a-z0-9]/.test(ch) ? .6 : .5; };   // 全角を1とした、だいたいの文字幅
     const wd = t => Array.from(t).reduce((a, ch) => a + cw(ch), 0), l2 = S + nm + 'さんに', l3 = S + 'おすすめSARD UNDERGROUND';
     const pad = Math.max(0, Math.round(Math.max(wd(l2), wd(l3)) - wd(deco)));   // 下の線の右端を、「○○さんに」と「おすすめ…」の長いほうの右端にそろえる
-    const ly = (r.song && r.song.lyric) || 'ここに歌詞の一部が入ります(仮)';
+    const ly = r.lyric || (r.song && r.song.lyric) || 'ここに歌詞の一部が入ります(仮)';
     return [T + B.repeat(7), l2, l3, S.repeat(pad) + deco, '', '\uD83C\uDFA7' + r.title, r.url, '', ly, '', '#SARDUNDERGROUND'].join('\n');
   };
   const renderRec = () => {
@@ -1113,7 +1113,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     { main: '#ff47f0', main2: '#e61fd5', on: '#33052e', acc: '#ffee3a', sub: '#5bffc8' },   // 9月: コスモス・月(ネオンマゼンタ)
     { main: '#ff7a1a', main2: '#ff5a00', on: '#2a0d00', acc: '#1ff0e0', sub: '#c98bff' },   // 10月: 紅葉・ハロウィン(ネオンオレンジ)
     { main: '#00d9e8', main2: '#00bcd0', on: '#002a30', acc: '#ff4fc4', sub: '#ffc857' },   // 11月: 今の色のまま(シアン+ピンク)
-    { main: '#00d9e8', main2: '#00bcd0', on: '#002a30', acc: '#ff4fc4', sub: '#ffc857' }    // 12月: クリスマス(ネオンレッド)
+    { main: '#ff2d55', main2: '#ff0a3c', on: '#2e0210', acc: '#2dff7a', sub: '#ffe066' }    // 12月: クリスマス(ネオンレッド)
   ];
   const TOUR_THEME = { main: '#00d9e8', main2: '#00bcd0', on: '#002a30', acc: '#ff4fc4', sub: '#ffc857' };      // ツアー期間中(今は現在の色)。期間は setlist の同じツアー名の最初の日〜最後の日
   const RELEASE_THEME = { main: '#00d9e8', main2: '#00bcd0', on: '#002a30', acc: '#ff4fc4', sub: '#ffc857' };   // リリース日の前後(今は現在の色)。優先順位: リリース前後 > ツアー期間中 > 月
@@ -2096,7 +2096,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     logs: o => ({ date: o.date, time: o.time, contents: String(o.cat || '').toUpperCase(), title: o.title, url: o.url, groups: o.members, relations: o.relations, tags: o.tags, release: o.release, yomi: o.yomi, display_pc: o.display_pc, setlistid: o.live, origin: o.src }),
     setlist: e => ({ setlistid: e.id, title: e.title, venue: e.venue, area: e.area, cat: e.cat, kind: e.kind, tour: e.tour, member: e.members, open: e.open, yomi: e.yomi, songs: arr(e.songs).map(s => s && typeof s === 'object' ? { order: s.no, song: s.song, title: s.title, type: s.type, notes: s.note } : s) }),
     songs: o => { const rl = arr(o.release), og = o.original || {}; return { id: o.id, title: o.title, yomi: o.yomi, release: o.date, keywords: o.keywords, link: o.url, utanet: o.lyricsid, lyric: o.lyric, album: rl.filter(x => x && x.type === 'album').map(x => x.name), single: rl.filter(x => x && x.type === 'single').map(x => x.name), original: og.name, original_title: og.title, original_year: og.year, original_work: og.work }; },
-    videos: o => ({ id: o.id, title: o.title, label: o.label, url: o.url, song: o.song })
+    videos: o => ({ id: o.id, title: o.title, label: o.label, url: o.url, song: o.song, lyric: o.lyric })
   };
   const expand = (name, a) => !Array.isArray(a) ? [] : a.map(o => o && typeof o === 'object' ? NORM[name](o) : o);
   const sha1 = async s => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s)))).map(b => b.toString(16).padStart(2, '0')).join('');
