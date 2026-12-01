@@ -212,17 +212,19 @@ body.tab-setlist #modes{display:none}
 .prog-c .ps.pk,.prog-r .pc.pk{animation:pPick .26s cubic-bezier(.2,.9,.25,1.1);transform-origin:left center}
 .prog-h .sw{background:none;border:0;padding:0;font:inherit;color:var(--mut);cursor:pointer}
 .prog-h .sw.on{color:var(--acc)}
-.tb-h{display:flex;align-items:flex-end;gap:8px}
-.tb-ts{flex:1 1 auto;min-width:0;display:flex;gap:14px;overflow-x:auto;scrollbar-width:none}   /* 4つのタブが入りきらない細い画面では、タブの列だけ横にスクロール(矢印は動かさない) */
-.tb-ts::-webkit-scrollbar{display:none}
-@media(max-width:380px){.tb-ts{gap:10px}.tb-t .pn{font-size:11px;letter-spacing:.02em}}
-.tb-t{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;padding:4px 2px 5px;margin:0;background:none;border:0;border-bottom:2px solid transparent;color:var(--mut);font:inherit;letter-spacing:.06em;white-space:nowrap;cursor:pointer}
-.tb-t .pn{font-weight:700;font-size:12px}
-.tb-t .pc{font-size:10px;font-weight:400}
-.tb-t.sel{color:var(--fg);border-bottom-color:var(--acc)}   /* 選んでいるタブ: 一覧が閉じていても分かる */
-.tb-t:hover{color:var(--acc)}
-.tb-t .pc.pk{animation:pPick .26s cubic-bezier(.2,.9,.25,1.1);transform-origin:left center}
-.tb-cv{margin-left:auto;padding:6px 4px;background:none;border:0;color:var(--mut);font:inherit;cursor:pointer;transition:transform .25s}
+.tb-ts{display:flex;height:30px;margin:0 0 6px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--line);--tbd:8px}   /* 4つのタブ: LINKS / LIVES のスイッチと同じ見た目(斜めの境目と、選んだタブのグラデーション)。カードの幅を4等分する */
+.tb-t{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;border:0;margin:0;background:var(--card);color:var(--mut);font:700 10px/1.1 ui-monospace,monospace;letter-spacing:.02em;padding:0 10px 0 12px;cursor:pointer;transition:color .15s,background .15s;-webkit-tap-highlight-color:transparent}
+.tb-t:first-child{padding:0 10px 0 6px;clip-path:polygon(0 0,100% 0,calc(100% - var(--tbd)) 100%,0 100%)}
+.tb-t:not(:first-child):not(:last-child){margin-left:calc(1.5px - var(--tbd));clip-path:polygon(var(--tbd) 0,100% 0,calc(100% - var(--tbd)) 100%,0 100%)}
+.tb-t:last-child{margin-left:calc(1.5px - var(--tbd));padding:0 6px 0 12px;clip-path:polygon(var(--tbd) 0,100% 0,100% 100%,0 100%)}
+.tb-t.sel{background:var(--grad);color:var(--on)}
+.tb-t.sel.pk{animation:pPick .28s cubic-bezier(.2,1.3,.3,1) both}   /* 切り替えたとき、選んだタブが斜めに弾む(LINKS / LIVES のスイッチと同じ動き) */
+.tb-cr .prog-c .ps{display:inline-block}
+@media(hover:hover){.tb-t:not(.sel):hover{color:var(--fg)}}
+@media(max-width:420px){.tb-t{font-size:9px;letter-spacing:.01em}}   /* 細い画面では、COLLECTION が入るよう、文字を小さくする */
+.tb-cr{display:flex;align-items:flex-start;gap:8px}
+.tb-cr .prog-c{flex:1;min-width:0}
+.tb-cv{flex:none;margin-left:auto;padding:2px 4px;background:none;border:0;color:var(--mut);font:inherit;cursor:pointer;transition:transform .25s}   /* 一覧の開閉の矢印: 説明文の行の右端 */
 .tb-cv:hover{color:var(--acc)}
 .prog.open .tb-cv{transform:rotate(180deg)}
 .otd{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:8px;padding:8px 12px;margin:4px 0 10px;background:var(--card)}
@@ -838,11 +840,15 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   };
   // ===== 進捗カードの共通部品: 行を縦に並べ、押した行の一覧だけが開く(MY PLAN / MY COLLECTION、HEARD / ATTENDED)。行ごとに、名前・数・バー・バーの意味を持つ =====
   // ===== 進捗カードの共通部品: 横に並ぶ2つのタブと、1本のバー(選んだ側の進捗)、選んだ側の一覧(MY PLAN と MY COLLECTION、HEARD と ATTENDED) =====
-  const tabCard = (box, items, cur, open, onPick, onToggle) => {
-    const sel = items.find(x => x.key === cur) || items[0], head = el('div', 'tb-h'), ts = el('div', 'tb-ts'), cv = el('button', 'tb-cv', '\u25BE');
+  const tabCard = (box, items, cur, open, onPick, onToggle, anim) => {
+    const sel = items.find(x => x.key === cur) || items[0], ts = el('div', 'tb-ts'), row = el('div', 'tb-cr'), cv = el('button', 'tb-cv', '\u25BE');
     items.forEach(x => { const b = el('button', 'tb-t' + (x === sel ? ' sel' : '')); b.type = 'button'; b.setAttribute('aria-pressed', x === sel ? 'true' : 'false'); b.append(el('span', 'pn', x.name)); b.onclick = () => { if (x === sel) onToggle(); else onPick(x.key); }; ts.append(b); });
-    cv.type = 'button'; cv.setAttribute('aria-label', '一覧を開閉'); cv.setAttribute('aria-expanded', open ? 'true' : 'false'); cv.onclick = onToggle; head.append(ts, cv);
-    box.classList.toggle('open', open); box.append(head, sel.bar, sel.cap, sel.dw);
+    cv.type = 'button'; cv.setAttribute('aria-label', '一覧を開閉'); cv.setAttribute('aria-expanded', open ? 'true' : 'false'); cv.onclick = onToggle; row.append(sel.cap, cv);
+    box.classList.toggle('open', open); box.append(ts, sel.bar, row, sel.dw);
+    if (anim && animOK()) {   // タブを切り替えたとき: 選んだタブがふくらみ、バーが0から伸び、説明文も弾む
+      const t = ts.querySelector('.tb-t.sel'), ps = sel.cap.querySelector('.ps'); if (t) t.classList.add('pk'); if (ps) ps.classList.add('pk');
+      sel.bar.querySelectorAll('i').forEach(i => { const w = i.style.width; i.style.width = '0'; requestAnimationFrame(() => requestAnimationFrame(() => { i.style.width = w; })); });
+    }
   };
   let prevRows = null, lastS = 0, lastL = 0, lastKey = '';   // 聴いた曲・行ったライブの前回の表示(動きの判定用)。カードを作り直しても引き継ぐ
   const capOf = (t, pk) => { const c = el('div', 'prog-c'); c.append(el('span', 'ps' + (pk ? ' pk' : ''), t)); return c; };
@@ -948,11 +954,11 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const makeCard = () => {
     const box = el('div', 'prog');
     if (cardIn === 'card') { cardIn = ''; cinOnce(box); }
-    const fill = () => {
+    const fill = pick => {
       box.textContent = '';
       const togC = () => { cardOpen = !cardOpen; box.classList.toggle('open', cardOpen); const c = box.querySelector('.tb-cv'); if (c) c.setAttribute('aria-expanded', cardOpen ? 'true' : 'false'); if (cardOpen) cascade(Array.from(box.querySelectorAll('.my-r, .my-dn, .att-r, .prog-h')), 50, 10); };   // 開閉は、選んでいるタブの一覧だけ
-      const pickC = k => { cardMode = k; try { localStorage.setItem('su_card_mode', k); } catch (e) {} fill(); };
-      tabCard(box, myItems().concat(attItems()), cardMode, cardOpen, pickC, togC);
+      const pickC = k => { cardMode = k; try { localStorage.setItem('su_card_mode', k); } catch (e) {} fill(true); if (cardOpen) cascade(Array.from(box.querySelectorAll('.my-r, .my-dn, .att-r, .prog-h')), 50, 10); };
+      tabCard(box, myItems().concat(attItems()), cardMode, cardOpen, pickC, togC, pick);
     };
     fill(); progUpd = fill; return box;
   };
