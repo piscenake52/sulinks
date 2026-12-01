@@ -1115,6 +1115,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     { main: '#00d9e8', main2: '#00bcd0', on: '#002a30', acc: '#ff4fc4', sub: '#ffc857' },   // 11月: 今の色のまま(シアン+ピンク)
     { main: '#ff2d55', main2: '#ff0a3c', on: '#2e0210', acc: '#2dff7a', sub: '#ffe066' }    // 12月: クリスマス(ネオンレッド)
   ];
+  const MONTH_FIXED = 10;   // 一時的に、毎月11月の色にする(月の番号-1。null にすると、月ごとの色に戻る)
   const TOUR_THEME = { main: '#00d9e8', main2: '#00bcd0', on: '#002a30', acc: '#ff4fc4', sub: '#ffc857' };      // ツアー期間中(今は現在の色)。期間は setlist の同じツアー名の最初の日〜最後の日
   const RELEASE_THEME = { main: '#00d9e8', main2: '#00bcd0', on: '#002a30', acc: '#ff4fc4', sub: '#ffc857' };   // リリース日の前後(今は現在の色)。優先順位: リリース前後 > ツアー期間中 > 月
   const RELEASE_DAYS = 7;   // リリース日の前後それぞれ何日間を特別色にするか
@@ -1127,7 +1128,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     const t = todayKey(), key = t + '|' + LIVES.length + '|' + SONGS.length, loaded = LIVES.length + SONGS.length > 0;
     if (!loaded) { try { const c = JSON.parse(localStorage.getItem('su_th') || 'null'); if (c && c.d === t && c.th && c.th.main) { setThemeVars(c.th); return; } } catch (e) {} }   // データを待つ間は、今日の前回の色(特別な色も含む)をそのまま使う
     if (key === themeKey) return; themeKey = key;
-    let th = MONTH_THEME[+t.slice(4, 6) - 1];
+    let th = MONTH_THEME[MONTH_FIXED == null ? +t.slice(4, 6) - 1 : MONTH_FIXED];
     const tr = new Map(); LIVES.forEach(l => { if (l.tour && /^\d{8}$/.test(l.date)) { const r = tr.get(l.tour) || [l.date, l.date]; if (l.date < r[0]) r[0] = l.date; if (l.date > r[1]) r[1] = l.date; tr.set(l.tour, r); } });
     if (Array.from(tr.values()).some(r => t >= r[0] && t <= r[1])) th = TOUR_THEME;
     if (SONGS.concat(INFOS.filter(x => x.cats.indexOf('RELEASE') >= 0)).some(x => /^\d{8}$/.test(x.date) && t >= shiftDay(x.date, -RELEASE_DAYS) && t <= shiftDay(x.date, RELEASE_DAYS))) th = RELEASE_THEME;
