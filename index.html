@@ -456,6 +456,9 @@ body.noanim .secbar.zm .sec-b .sec-l{animation:none}
 .tour-h .tn1,.tour-h .tn2{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tour-h .tn2{font-size:13px;line-height:1.2}
 .tour-h .solo .tn1{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere;line-height:1}
+.tour-h .tn.mon{justify-content:center}
+.tour-h .mon-t{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.15}   /* BEFORE・AFTERの年月の小見出し: 月名と年を改行せずに1行で。年は月名より少し小さく */
+.tour-h .mon-y{font-size:.74em;margin-left:.45em;letter-spacing:.04em}
 .tour-g.tclosed .tour-h .tn{transform:none}
 .tour-h .chv{opacity:.75;transform:rotate(225deg)}
 .tour-g.tclosed .tour-h .chv{transform:rotate(45deg)}
@@ -1325,7 +1328,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     $('view').append(headOf(past ? 'Before' : 'After', '', past ? 'これまでのSARD UNDERGROUND' : 'これからのSARD UNDERGROUND'), ...rows);
     const arr = all.filter(i => (!st.y.length || st.y.indexOf(i.date.slice(0, 4)) >= 0) && (!st.m.length || st.m.indexOf(i.date.slice(4, 6)) >= 0));
     if (!arr.length) { const c = el('div', 'card empty'); c.append(el('div', 'ttl', '予定はありません')); $('view').append(c); list = []; shown = 0; }
-    else dayList(arr, !past);   // BEFOREは新しい順、AFTERは近い順
+    else dayList(arr, !past, true);   // BEFOREは新しい順、AFTERは近い順。年月ごとの小見出しでまとめる
     cascadeView();   // TODAYと同じ: 見出しはすっと、最初の分のカードは上から順に(追加読み込み分はずらさない)
   };
   const agenda = items => {
@@ -1377,11 +1380,31 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     }
     cascade(Array.from($('view').querySelectorAll('.hero-h, .day-h, .card')), 70, 10);
   };
-  const dayList = (arr, asc) => {
+  const MONN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const monSec = (m, ks, by, t) => () => {   // BEFORE・AFTER: 年月の小見出し(LIVESのツアー名と同じ帯・動き)。押すと、その月の日付とカードを開閉する
+    const sec = el('section', 'tour-g'), h = el('button', 'tour-h'), w = el('div', 'tour-w'), inn = el('div', 'tour-i'), tn = el('span', 'tn mon'), mt = el('span', 'mon-t');
+    h.type = 'button'; h.setAttribute('aria-expanded', 'true');
+    mt.append(el('span', 'mon-n', MONN[+m.slice(4, 6) - 1]), el('span', 'mon-y', m.slice(0, 4))); tn.append(mt); h.append(tn, el('span', 'chv'));
+    ks.forEach(k => inn.append(daySec(k, by[k], t)()));
+    h.onclick = () => {   // 小見出しを押すたびに、その月だけ: 日付とカード半分開く(最初)、日付とカード全開、小見出しのみ、最初に戻る(LIVESのツアー名と同じ)
+      sec._user = true; const gs = Array.from(sec.querySelectorAll('.day-g')), cards = g => Array.from(g.querySelectorAll('.card.fold'));
+      if (sec.classList.contains('tclosed')) { sec.classList.remove('tclosed'); gs.forEach(g => { setDay(g, false); cards(g).forEach(c => setCard(c, false)); }); }
+      else if (gs.length && gs.every(g => !g.classList.contains('closed') && cards(g).every(c => c.classList.contains('open')))) sec.classList.add('tclosed');
+      else gs.forEach(g => { setDay(g, false); cards(g).forEach(c => setCard(c, true)); });
+      h.setAttribute('aria-expanded', sec.classList.contains('tclosed') ? 'false' : 'true'); syncHero();
+    };
+    w.append(inn); sec.append(h, w); return sec;
+  };
+  const dayList = (arr, asc, byMon) => {
     const by = {}, t = todayKey(); arr.forEach(i => { if (i.date) (by[i.date] = by[i.date] || []).push(i); });
     const ks = Object.keys(by).sort(); if (!asc) ks.reverse();
     ks.forEach(k => by[k].sort(timeCmp));
-    $('view').append(el('div', 'agenda')); list = ks.map(k => { const f = daySec(k, by[k], t); f.n = by[k].length; return f; }); shown = 0; more();
+    $('view').append(el('div', 'agenda'));
+    if (byMon) {   // 年月ごとにまとめる(月の並びも日付と同じ向き)
+      const ms = [], mb = {}; ks.forEach(k => { const m = k.slice(0, 6); if (!mb[m]) { mb[m] = []; ms.push(m); } mb[m].push(k); });
+      list = ms.map(m => { const f = monSec(m, mb[m], by, t); f.n = mb[m].reduce((n, k) => n + by[k].length, 0); return f; });
+    } else list = ks.map(k => { const f = daySec(k, by[k], t); f.n = by[k].length; return f; });
+    shown = 0; more();
   };
 
   // ===== TODAY / MONTHLY: 期間のデータだけを表示(スワイプ・矢印・キーで前後へ) =====
