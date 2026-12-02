@@ -1712,5 +1712,105 @@
       "type": "single"
     },
     "lyric": ""
+  },
+  {
+    "id": "s00111",
+    "title": "グロリアス マインド",
+    "yomi": "ぐろりあす まいんど"
+  },
+  {
+    "id": "s00112",
+    "title": "カナリヤ",
+    "yomi": "かなりや"
+  },
+  {
+    "id": "s00113",
+    "title": "MIND GAMES",
+    "yomi": "まいんど げーむず"
+  },
+  {
+    "id": "s00114",
+    "title": "Silent Night",
+    "yomi": "さいれんと ないと"
+  },
+  {
+    "id": "s00115",
+    "title": "Last Christmas",
+    "yomi": "らすと くりすます",
+    "original": {
+      "name": "Wham!"
+    }
+  },
+  {
+    "id": "s00116",
+    "title": "This Love",
+    "yomi": "でぃす らぶ",
+    "original": {
+      "name": "Maroon 5"
+    }
+  },
+  {
+    "id": "s00117",
+    "title": "Basket Case",
+    "yomi": "ばすけっと けいす",
+    "original": {
+      "name": "Green Day"
+    }
+  },
+  {
+    "id": "s00118",
+    "title": "Can't Take My Eyes Off You",
+    "yomi": "きゃんと ていく まい あいず おふ ゆー",
+    "original": {
+      "name": "Frankie Valli"
+    }
+  },
+  {
+    "id": "s00119",
+    "title": "She Will Be Loved",
+    "yomi": "しー うぃる びー らぶど",
+    "original": {
+      "name": "Maroon 5"
+    }
+  },
+  {
+    "id": "s00120",
+    "title": "Call Me",
+    "yomi": "こーる みー",
+    "original": {
+      "name": "Blondie"
+    }
+  },
+  {
+    "id": "s00121",
+    "title": "American Idiot",
+    "yomi": "あめりかん あいでぃおっと",
+    "original": {
+      "name": "Green Day"
+    }
+  },
+  {
+    "id": "s00122",
+    "title": "Don't Look Back in Anger",
+    "yomi": "どんと るっく ばっく いん あんがー",
+    "original": {
+      "name": "Oasis"
+    }
+  },
+  {
+    "id": "s00123",
+    "title": "Holiday",
+    "yomi": "ほりでー",
+    "original": {
+      "name": "The Get Up Kids"
+    }
+  },
+  {
+    "id": "s00124",
+    "title": "Boulevard of Broken Dreams",
+    "yomi": "ぶるばーど おぶ ぶろーくん どりーむず",
+    "original": {
+      "name": "Green Day"
+    }
   }
 ]
