@@ -629,7 +629,6 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   <div id="qrow"><input id="q" type="search" placeholder="曲名 / キーワード / 日付 (2024, 202403, 2024.03.15)　-語 で除外" autocomplete="off"/><button type="button" id="calBtn" aria-label="カレンダーから日付を選ぶ"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg></button></div>
   <ul id="sug" role="listbox" hidden="hidden"></ul>
 </div></header>
-<script>try{var st=JSON.parse(localStorage.getItem('su_set')||'{}');if(st.start==='setlist'){document.body.classList.add('tab-setlist');var tb=document.querySelectorAll('#tabSw button');for(var ti=0;ti<tb.length;ti++)tb[ti].classList.toggle('on',tb[ti].getAttribute('data-tab')==='setlist');document.getElementById('q').placeholder=window.matchMedia('(max-width:640px)').matches?'ライブ名 / 曲名 / 日付':'ライブ名 / 曲名 / ALBUM / SINGLE / 日付 (2024, 202403, 2024.03.15)'}}catch(e){}</script>
 <main>
   <div id="ctl"></div>
   <div id="count">LOADING...</div>
@@ -688,10 +687,10 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const isFirst = s => /初演|premiere|first/i.test(String(s.type || '') + ' ' + String(s.notes || ''));
   const now = new Date();
   let SONGS = [], LIVES = [], INFOS = [], POOL = [], ALL = [], qs = '', src = 'ALL', mode = '', cur = null, tab = 'search', year = '', slYear = '', PLAYED = new Map(), heardSet = null, att = new Set(), attS = new Set(), attX = new Set(), progUpd = () => {}, slOn = [], slAtt = false, attOpen = false, slV = { album: [], single: [], area: [], venue: [], tour: [], song: [] }, slAll = false, SMAP = new Map(), SLMAP = new Map(), ALBUMS = [], SINGLES = [], AREAS = [], VENUES = [], TOURS = [], SONGOPTS = [], recName = '', recRes = null, shown = 0, list = [], done = false, got = new Set(), recApi = {}, rendered = false, animNext = true, calRefresh = () => {};
-  const SET = { start: 'search', rec: true, today: true, card: true, lp: true };   // 設定(ブラウザに保存): 初期表示の画面 / レコメンドの表示 / ATTENDEDカードの表示
+  const SET = { rec: true, pt: { plan: true, col: true, song: true, live: true } };   // 設定(ブラウザに保存): レコメンドの表示 / 進捗のカードの4タブ(MY PLAN・MY COLLECTION・HEARD・ATTENDED)ごとの表示
   const saveSet = () => { try { localStorage.setItem('su_set', JSON.stringify(SET)); } catch (e) {} };
-  try { const o = JSON.parse(localStorage.getItem('su_set') || '{}'); Object.assign(SET, o); if (o.card === undefined && o.att === false && o.my === false) SET.card = false; } catch (e) {}
-  if (SET.start === 'setlist') tab = 'setlist';
+  try { const o = JSON.parse(localStorage.getItem('su_set') || '{}'); if (o.rec !== undefined) SET.rec = !!o.rec; if (o.pt && typeof o.pt === 'object') Object.keys(SET.pt).forEach(k => { if (o.pt[k] === false) SET.pt[k] = false; }); else if (o.card === false || (o.att === false && o.my === false)) Object.keys(SET.pt).forEach(k => { SET.pt[k] = false; }); } catch (e) {}
+  const pOn = k => SET.pt[k] !== false, pAny = () => Object.keys(SET.pt).some(pOn), pAtt = () => pOn('song') || pOn('live');   // タブごとの表示 / どれか1つでも表示 / ATTENDのボタン(HEARDとATTENDEDのどちらかが表示のとき)
   try { recName = localStorage.getItem('su_name') || ''; } catch (e) {}
   try { att = new Set(JSON.parse(localStorage.getItem('su_att') || '[]')); } catch (e) {}
   try { attS = new Set(JSON.parse(localStorage.getItem('su_att_s') || '[]')); } catch (e) {}
@@ -754,7 +753,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     if (!e) b.append(el('div', 'sub', 'SETLIST NOT FOUND'));
     else {
       b.append(el('h2', '', flat(e.title) || 'SETLIST'), (() => { const sd = el('div', 'sub'); sd.append(el('span', 'dt', fmtW(sid)), document.createTextNode(e.venue ? '  ' + e.venue : '')); return sd; })());
-      const syncs = []; if (SET.card !== false) { const ar = el('div', 'act'); ar.append(attBtn(sid, null, () => syncs.forEach(f => f()))); b.append(ar); }   // ATTENDEDカードを非表示にしているときは、ポップアップのボタンも出さない
+      const syncs = []; if (pAtt()) { const ar = el('div', 'act'); ar.append(attBtn(sid, null, () => syncs.forEach(f => f()))); b.append(ar); }   // ATTENDEDカードを非表示にしているときは、ポップアップのボタンも出さない
       const ol = el('ol');
       (e.songs || []).filter(s => s && s.title).slice().sort((x, y) => (x.order || 0) - (y.order || 0)).forEach((s, i) => {
         const li = el('li', hs.indexOf(tkey(s.title)) >= 0 ? 'hl' : ''), w = el('div');
@@ -763,7 +762,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
         if (sub) w.append(el('div', 'sub', sub));
         li.append(el('i', '', String(s.order || i + 1)), w);
         const f = SONGS.find(x => tkey(x.title) === tkey(s.title)); if (f && okUrl(f.o.link)) { const a = el('a', '', '\u25B6'); a.href = f.o.link; a.target = '_blank'; a.rel = 'noopener'; li.append(a); }
-        if (SET.card !== false) li.append(songAtt(sid, s, syncs));
+        if (pAtt()) li.append(songAtt(sid, s, syncs));
         ol.append(li);
       });
       b.append(ol);
@@ -961,7 +960,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
       box.textContent = '';
       const togC = () => { cardOpen = !cardOpen; box.classList.toggle('open', cardOpen); const c = box.querySelector('.tb-cv'); if (c) c.setAttribute('aria-expanded', cardOpen ? 'true' : 'false'); if (cardOpen) cascade(Array.from(box.querySelectorAll('.my-r, .my-dn, .att-r, .prog-h')), 50, 10); };   // 開閉は、選んでいるタブの一覧だけ
       const pickC = k => { cardMode = k; try { localStorage.setItem('su_card_mode', k); } catch (e) {} fill(true); if (cardOpen) cascade(Array.from(box.querySelectorAll('.my-r, .my-dn, .att-r, .prog-h')), 50, 10); };
-      tabCard(box, myItems().concat(attItems()), cardMode, cardOpen, pickC, togC, pick);
+      tabCard(box, myItems().concat(attItems()).filter(x => pOn(x.key)), cardMode, cardOpen, pickC, togC, pick);
     };
     fill(); progUpd = fill; return box;
   };
@@ -1026,9 +1025,9 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const panelBtn = (a, pn, txt, fill) => { const b = el('button', 'btn', txt); b.type = 'button'; b.onclick = () => { const on = pn.dataset.k !== '1'; pn.dataset.k = on ? '1' : ''; b.classList.toggle('on', on); if (!on) { shut(pn, 170); return; } unshut(pn); pn.innerHTML = ''; fill(); }; a.append(b); };
   const openBtn = i => (okUrl(i.url) && i.src === 'YT') ? ytBtn(i.url, '\u25B6 PLAY') : null;   // YouTubeのログだけ再生ボタン
   const botRow = (c, it, sid) => {   // 一番下の行: MY PLAN と ATTEND(ED)。設定でそれぞれのカードを非表示にしているときは、ボタンも出さない
-    const bs = []; if (SET.card !== false) { bs.push(myBtn(it)); if (colTarget(it)) bs.push(colBtn(it)); } if (sid && SET.card !== false) bs.push(attBtn(sid, c));
+    const bs = []; if (pOn('plan')) bs.push(myBtn(it)); if (pOn('col') && colTarget(it)) bs.push(colBtn(it)); if (sid && pAtt()) bs.push(attBtn(sid, c));
     if (bs.length) { const r = el('div', 'act'); bs.forEach(x => r.append(x)); c.append(r); }
-    if (sid) c.classList.toggle('att', SET.card !== false && att.has(sid));
+    if (sid) c.classList.toggle('att', pAtt() && att.has(sid));
   };
   const liveActs = (c, l, it, hits, extra) => {   // ボタン: SETLIST・関連する投稿(LINKSとLIVESで共通)。MY PLAN・ATTENDは一番下
     const a = el('div', 'act'), pn = el('div', 'panel'), b = el('button', 'btn main', 'SETLIST'); pn.hidden = true; b.onclick = () => openSet(l.sid, hits); a.append(b);
@@ -1360,7 +1359,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     const md = t.slice(4), yr = +t.slice(0, 4), py = {};
     items.forEach(i => { if (i.date && i.date.length === 8 && i.date.slice(4) === md && +i.date.slice(0, 4) < yr) (py[i.date] = py[i.date] || []).push(i); });
     const pk = Object.keys(py).sort().reverse(); pk.forEach(k => py[k].sort(timeCmp));
-    if (pk.length) hero('On This Day', pk.map(k => [k, py[k]]), '', '遠い日のSARD UNDERGROUND');
+    if (pk.length) hero('On This Day', pk.map(k => [k, py[k]]), '', 'あの日のSARD UNDERGROUND');
     const nk = ks.find(k => k > t);   // Next = 今日より後で、最初に予定がある日だけ(その日の予定はすべて表示)
     list = []; shown = 0;
     const nextSec = hero('Next', nk ? [[nk, by[nk]]] : [], '次の予定はありません', '次のSARD UNDERGROUND');
@@ -1687,7 +1686,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     if (ctlTab !== tab && fltInn) { fltInn.innerHTML = ''; $('sfc').classList.remove('open', 'nr'); $('fbtn').classList.remove('open'); }   // タブ(LINKS/SETLIST)が変わったら、FILTERの枠は閉じて作り直す
     $('qrow').classList.toggle('fon', tab === 'setlist' ? slOn.length > 0 : fCount() > 0); drawSel();   // 選んでいる絞り込みのチップ(検索窓の下)
     if (!keep) $('ctl').innerHTML = ''; $('view').innerHTML = ''; $('none').hidden = true; ctlTab = tab;
-    if (SET.card !== false) $('view').append(makeCard()); else progUpd = () => {};   // 進捗のカード: タブと見出しの間(LINKSとLIVESで同じもの)
+    if (pAny()) $('view').append(makeCard()); else progUpd = () => {};   // 進捗のカード: タブと見出しの間(LINKSとLIVESで同じもの)
     if (tab === 'setlist') { renderSetlist(prevSl); return; }
     if (!keep && !home && !res) { yearChips(yearsOf(ALL), year, v => { year = v; mode = ''; render(); }); srcChips(); }
     let items = src === 'ALL' ? ALL : ALL.filter(i => i.cats.indexOf(src) >= 0);
@@ -1799,7 +1798,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const lpCancel = () => { clearTimeout(lpT1); clearTimeout(lpT2); lpT1 = lpT2 = 0; lpId = -1; if (!lpR.classList.contains('go')) lpR.classList.remove('on'); };
   document.addEventListener('pointerdown', e => {
     if (lpId >= 0 && e.pointerId !== lpId) { lpCancel(); return; }   // 2本目の指(つまむ操作など)が来たらやめる
-    if (SET.lp === false || (e.pointerType !== 'touch' && e.pointerType !== 'pen') || !e.isPrimary) return;
+    if ((e.pointerType !== 'touch' && e.pointerType !== 'pen') || !e.isPrimary) return;
     if ((tab !== 'search' && tab !== 'setlist') || document.querySelector('dialog[open]') || !lpBlank(e.target)) return;
     lpCancel(); lpId = e.pointerId; lpSx = e.clientX; lpSy = e.clientY;
     lpT1 = setTimeout(() => { lpR.style.left = lpSx + 'px'; lpR.style.top = lpSy + 'px'; lpR.classList.remove('go'); lpR.classList.add('on'); }, 250);   // 途中から、指のまわりに輪を出す
@@ -1972,11 +1971,12 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
       opts.forEach(([v, t]) => { const x = el('button', v === cur ? 'on' : '', t); x.type = 'button'; x.onclick = () => { fn(v); saveSet(); renderSettings(); }; seg.append(x); });
       r.append(seg); if (hint) r.append(el('div', 'set-h', hint)); return r;
     };
-    w.append(row('START PAGE', [['search', 'LINKS'], ['setlist', 'SETLIST']], SET.start, v => { SET.start = v; }, 'ページを開いたときに最初に出る画面'),
-      row('RECOMMEND', [['show', 'SHOW'], ['hide', 'HIDE']], SET.rec ? 'show' : 'hide', v => { SET.rec = v === 'show'; if (SET.rec) recApi.show(); else recApi.hide(); }, '画面右下のおすすめボタンの表示'),
-      row('TODAY CARD', [['show', 'SHOW'], ['hide', 'HIDE']], SET.today !== false ? 'show' : 'hide', v => { SET.today = v === 'show'; render(); }, '今日にデータがないときのカード(本日の予定はありません)'),
-      row('PROGRESS CARD', [['show', 'SHOW'], ['hide', 'HIDE']], SET.card !== false ? 'show' : 'hide', v => { SET.card = v === 'show'; if (SET.card) { cardIn = 'card'; render(); } else outThen(document.querySelector('#view > .prog'), 'cout', 240, () => render()); }, 'タブの下の\u3001MY PLAN・MY COLLECTION・HEARD・ATTENDED のカード(カードの + MY PLAN や ATTEND のボタンもあわせて隠れます / 記録は消えません)'),
-      row('LONG PRESS', [['on', 'ON'], ['off', 'OFF']], SET.lp !== false ? 'on' : 'off', v => { SET.lp = v === 'on'; }, '余白の長押し(0.7秒)で LINKS と SETLIST を切り替え(スマホ・タブレットのみ)'));
+    const ptRow = (k, nm, hint) => row(nm, [['show', 'SHOW'], ['hide', 'HIDE']], pOn(k) ? 'show' : 'hide', v => { const had = pAny(); SET.pt[k] = v === 'show'; if (!had && pAny()) cardIn = 'card'; if (had && !pAny()) { saveSet(); outThen(document.querySelector('#view > .prog'), 'cout', 240, () => render()); return; } render(); }, hint);
+    w.append(row('RECOMMEND', [['show', 'SHOW'], ['hide', 'HIDE']], SET.rec ? 'show' : 'hide', v => { SET.rec = v === 'show'; if (SET.rec) recApi.show(); else recApi.hide(); }, '\u753b\u9762\u53f3\u4e0b\u306e\u304a\u3059\u3059\u3081\u30dc\u30bf\u30f3\u306e\u8868\u793a'),
+      ptRow('plan', 'MY PLAN', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6\u3068\u3001\u30ab\u30fc\u30c9\u306e + MY PLAN \u30dc\u30bf\u30f3(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)'),
+      ptRow('col', 'MY COLLECTION', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6\u3068\u3001\u30ab\u30fc\u30c9\u306e + COLLECTION \u30dc\u30bf\u30f3(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)'),
+      ptRow('song', 'HEARD', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)\u3002HEARD \u3068 ATTENDED \u306e\u4e21\u65b9\u3092\u9694\u3059\u3068\u3001ATTEND \u30dc\u30bf\u30f3\u3082\u9690\u308c\u307e\u3059'),
+      ptRow('live', 'ATTENDED', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)\u3002HEARD \u3068 ATTENDED \u306e\u4e21\u65b9\u3092\u9694\u3059\u3068\u3001ATTEND \u30dc\u30bf\u30f3\u3082\u9690\u308c\u307e\u3059'));
     b.append(w);
   };
   (() => {
