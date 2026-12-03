@@ -26,7 +26,7 @@ html.fw body{opacity:0}body{transition:opacity .14s ease-out}   /* フォント(
    文字: --soft 明るい補助文字 / --dim 暗い補助文字     状態: --ok 成功・LIVE / --err エラー・日曜
    影:   --shade 影の色 / --bg-rgb 背景(透過用)
    テーマ色(--main・--main2・--on・--acc)は、月・ツアー・リリースに合わせて applyTheme() が差し替える */
-:root{--bg:#0b0b0f;--card:#14141a;--line:#33333f;--fg:#f2f1ea;--mut:#a6a6b2;--card2:#262631;--face:#101016;--face-h:#1c1c25;--face-a:#23232d;--soft:#cfcfd8;--dim:#6d6d79;--ok:#4ade80;--err:#ff5a5a;--shade:0,0,0;--bg-rgb:11,11,15;--main:#00d9e8;--main-rgb:0,217,232;--main2:#00bcd0;--acc:#ff4fc4;--sub:#ffc857;--on:#002a30;--grad:linear-gradient(135deg,var(--main),var(--main2));--gx:0px;--tabh:0px;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#0b0b0f;--card:#14141a;--line:#33333f;--fg:#f2f1ea;--mut:#a6a6b2;--card2:#262631;--face:#101016;--face-h:#1c1c25;--face-a:#23232d;--soft:#cfcfd8;--dim:#6d6d79;--ok:#4ade80;--err:#ff5a5a;--shade:0,0,0;--bg-rgb:11,11,15;--main:#00d9e8;--main-rgb:0,217,232;--main2:#00bcd0;--acc:#ff4fc4;--sub:#ffc857;--on:#000000;--grad:linear-gradient(135deg,var(--main),var(--main2));--gx:0px;--tabh:0px;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 #Blog1>h3{display:none}
 #site{display:block;font:400 30px/1 "Anton",Impact,"Arial Narrow","Hiragino Sans",sans-serif;letter-spacing:.02em;color:var(--fg);text-decoration:none;padding:10px 0 4px}
 @media(max-width:640px){#site{font-size:min(26px,calc((100vw - 181px) / 9.25))}}   /* 右のスイッチ・設定ボタンと同じ行に収まるよう、狭い画面ではタイトルを小さくする */
@@ -40,7 +40,7 @@ header{position:relative;z-index:5;background:rgba(var(--bg-rgb),.97);border-bot
 
 #q{width:100%;margin:0 0 4px;padding:13px 15px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);font-size:16px;outline:none}
 #q:focus{border-color:var(--main)}
-#q::placeholder,.rec input::placeholder{color:var(--mut);opacity:1}
+#q::placeholder,.rec input::placeholder{color:var(--soft);opacity:1}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 0 2px}
 .chip{padding:2px 11px;font:12px ui-monospace,monospace;color:var(--mut);cursor:pointer}
@@ -611,6 +611,8 @@ html::-webkit-scrollbar-thumb{background:var(--card2);border-radius:4px}
 html::-webkit-scrollbar-thumb:hover{background:var(--line)}
 
 .btn.col[hidden]{display:none}
+.sec-b small,.secbar.res .sec-b small{opacity:1}.sec-b:not(.on) small{color:var(--soft)}.sec-b.on small{font-weight:700}   /* タブの日本語: 明るく。選んでいるタブは太字 */
+.mstrip .chip:not(.dat):not(.on){--bc:var(--card2);color:var(--dim)}   /* データのない年・月: 枠も文字も暗くして、選べるものとの差を強める */
 .card.cxl{border-style:dashed}.card.cxl .ttl{color:var(--mut);text-decoration:line-through;text-decoration-color:var(--err)}.card.fold.open.cxl{border-color:var(--line);box-shadow:none}   /* 中止・延期の公演: 破線の枠と、取り消し線のタイトル */
 .lpr{position:fixed;z-index:60;left:0;top:0;width:64px;height:64px;margin:-32px 0 0 -32px;border:3px solid var(--main);border-radius:50%;pointer-events:none;opacity:0}
 .lpr.on{animation:lprIn .45s linear forwards}
@@ -1135,7 +1137,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const shiftDay = (k, n) => { const d = new Date(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8) + n); return '' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()); };
   let themeKey = '', themeInit = false, monthShine = false;
   const shineBars = () => document.querySelectorAll('.sec-ind').forEach(i => { i.classList.remove('shine'); void i.offsetWidth; i.classList.add('shine'); });   // タブの青い面に、光が左から右へ走る
-  const setThemeVars = th => { const st = document.documentElement.style, h = th.main.replace('#', ''), rgb = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)).join(','); st.setProperty('--main', th.main); st.setProperty('--main-rgb', rgb); st.setProperty('--main2', th.main2); st.setProperty('--on', th.on); st.setProperty('--acc', th.acc); st.setProperty('--sub', th.sub || '#ffc857'); };
+  const setThemeVars = th => { const st = document.documentElement.style, h = th.main.replace('#', ''), rgb = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)).join(','); st.setProperty('--main', th.main); st.setProperty('--main-rgb', rgb); st.setProperty('--main2', th.main2); st.setProperty('--on', '#000000'); st.setProperty('--acc', th.acc); st.setProperty('--sub', th.sub || '#ffc857'); };
   const applyTheme = () => {
     if (!themeInit) { themeInit = true; try { const mk = todayKey().slice(0, 6), last = localStorage.getItem('su_lastmonth'); if (last && last !== mk) { monthShine = true; setTimeout(() => { monthShine = false; shineBars(); }, 700); } localStorage.setItem('su_lastmonth', mk); } catch (e) {} }   // 前に開いたときと月が違うときだけ(初めて開いたときは出さない)
     const t = todayKey(), key = t + '|' + LIVES.length + '|' + SONGS.length, loaded = LIVES.length + SONGS.length > 0;
@@ -1937,6 +1939,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
       if (!pop.hidden && !pop.classList.contains('out')) { close(); return; }
       const s = selStr() || todayStr(); vy = +s.slice(0, 4); vm = +s.slice(4, 6) - 1; cmode = 'day';
       clearTimeout(ct); pop.classList.remove('out'); pop.hidden = false; btn.classList.add('is-open'); draw();
+      const sfo = $('sfc'); if (sfo && sfo.classList.contains('open')) { sfo.classList.remove('open'); $('fbtn').classList.remove('open'); }   // カレンダーを開くときは、FILTERの枠を閉じる
     };
     document.addEventListener('click', e => { if (!pop.hidden && !e.composedPath().includes(pop) && !e.composedPath().includes(btn)) close(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) close(); });
