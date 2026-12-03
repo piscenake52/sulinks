@@ -1360,7 +1360,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     const md = t.slice(4), yr = +t.slice(0, 4), py = {};
     items.forEach(i => { if (i.date && i.date.length === 8 && i.date.slice(4) === md && +i.date.slice(0, 4) < yr) (py[i.date] = py[i.date] || []).push(i); });
     const pk = Object.keys(py).sort().reverse(); pk.forEach(k => py[k].sort(timeCmp));
-    if (pk.length) hero('On This Day', pk.map(k => [k, py[k]]), '', '同じ日のSARD UNDERGROUND');
+    if (pk.length) hero('On This Day', pk.map(k => [k, py[k]]), '', '遠い日のSARD UNDERGROUND');
     const nk = ks.find(k => k > t);   // Next = 今日より後で、最初に予定がある日だけ(その日の予定はすべて表示)
     list = []; shown = 0;
     const nextSec = hero('Next', nk ? [[nk, by[nk]]] : [], '次の予定はありません', '次のSARD UNDERGROUND');
