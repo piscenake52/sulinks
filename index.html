@@ -37,7 +37,6 @@ a{color:inherit}button{font:inherit;color:inherit}
 header{position:relative;z-index:5;background:rgba(var(--bg-rgb),.97);border-bottom:1px solid var(--line)}
 .wrap{position:relative;max-width:var(--w,980px);margin:0 auto;padding:0 var(--gx)}
 #top{display:flex;align-items:center;gap:12px;max-width:var(--w,980px);margin:0 auto;padding:0 var(--gx)}
-#upd{flex:1;color:var(--mut);font:12px ui-monospace,monospace}@media(max-width:560px){#upd{display:none}}
 
 #q{width:100%;margin:0 0 4px;padding:13px 15px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);font-size:16px;outline:none}
 #q:focus{border-color:var(--main)}
@@ -625,7 +624,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
 </head>
 <body>
 <script>try{var sw=parseInt(localStorage.getItem('su_w')||'0',10);if(sw&&window.matchMedia('(min-width:1024px)').matches)document.documentElement.style.setProperty('--w',sw+'px')}catch(e){}</script>
-<div id="top"><a id="site" href="https://sard-under-links.blogspot.com/">SARD UNDERLINKS</a><span id="upd"></span><div id="modes"></div><div id="tabSw" role="tablist"><button type="button" data-tab="search" class="on">LINKS</button><button type="button" data-tab="setlist">LIVES</button></div><button type="button" id="setBtn" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
+<div id="top"><a id="site" href="https://sard-under-links.blogspot.com/">SARD UNDERLINKS</a><div id="modes"></div><div id="tabSw" role="tablist"><button type="button" data-tab="search" class="on">LINKS</button><button type="button" data-tab="setlist">LIVES</button></div><button type="button" id="setBtn" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
 <header><div class="wrap">
   <div id="qrow"><input id="q" type="search" placeholder="曲名 / キーワード / 日付 (2024, 202403, 2024.03.15)　-語 で除外" autocomplete="off"/><button type="button" id="calBtn" aria-label="カレンダーから日付を選ぶ"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg></button></div>
   <ul id="sug" role="listbox" hidden="hidden"></ul>
@@ -859,7 +858,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const attItems = () => {   // HEARD と ATTENDED の、バー・説明文・一覧
     {
       const h = getHeard(); let n = 0; stats().forEach((v, k) => { if (h.has(k)) n++; });
-      const td = todayKey(), pastAll = LIVES.filter(l => l.date && l.date <= td).length, pastAtt = Array.from(att).filter(sid => String(sid).slice(0, 8) <= td).length;   // LIVES: 今日までのライブのうち行った数 / 全体
+      const td = todayKey(), cxs = new Set(LIVES.filter(l => CXL.test(String(l.title || ''))).map(l => l.sid)), pastAll = LIVES.filter(l => l.date && l.date <= td && !cxs.has(l.sid)).length, pastAtt = Array.from(att).filter(sid => String(sid).slice(0, 8) <= td && !cxs.has(sid)).length;   // LIVES: 今日までのライブのうち行った数 / 全体(中止・延期の公演は、どちらにも数えない)
       const tot = stats().size, pcS = tot ? Math.round(n * 100 / tot) : 0, pcL = pastAll ? Math.round(pastAtt * 100 / pastAll) : 0, first = prevRows === null, key = n + '|' + att.size;
       const diS = el('div'), diL = el('div'), hl = heardList();
       const part = l => Array.from(attS).filter(x => x.indexOf(l.sid + '|') === 0).length, rows = LIVES.filter(l => att.has(l.sid) || part(l)).sort(byDateDesc);
@@ -2108,10 +2107,6 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   { let rl = false; try { const n = performance.getEntriesByType('navigation')[0]; rl = !!n && n.type === 'reload'; } catch (e) {}   // F5・引っ張って更新のときは、検索条件を引き継がずクリアする
     if (rl) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
     const p = new URLSearchParams(location.hash.slice(1)); qs = p.get('q') || ''; $('q').value = qs; }
-  { const setUpd = s => { const d = new Date(s); if (!isNaN(d)) $('upd').textContent = 'updated > ' + d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'); };
-    let c = null; try { c = JSON.parse(sessionStorage.getItem('su_upd') || 'null'); } catch (e) {}
-    if (c && Date.now() - c.t < 30 * 60000) setUpd(c.u);
-    else fetch('/feeds/posts/default?alt=json&max-results=1').then(r => r.json()).then(j => { const e = j.feed.entry; if (e && e.length) { const u = e[0].updated.$t; setUpd(u); try { sessionStorage.setItem('su_upd', JSON.stringify({ t: Date.now(), u })); } catch (x) {} } }).catch(() => {}); }
 
   // ===== 取得:最新コミットSHAを確認し、変更時のみjsDelivrから取得、IndexedDBにキャッシュ =====
   let dbP = null;
