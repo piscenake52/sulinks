@@ -636,7 +636,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   <div id="ctl"></div>
   <div id="count">LOADING...</div>
   <div id="view"></div>
-  <div id="none" hidden="hidden">NO RESULT</div>
+  <div id="none" hidden="hidden">検索結果はありません</div>
   <div id="err" hidden="hidden">データを読み込めませんでした<br/><button class="chip" id="retry">RETRY</button></div>
 </main>
 
@@ -930,7 +930,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     const colAll = INFOS.filter(colTarget), colTot = colAll.length, colN = colAll.filter(i => colHas(myKeyOf(i))).length;   // COLLECTION: 手元に残る対象の総数と、追加した数
 
     const diC = el('div'), diP = el('div');
-    const row = (x, dim) => { const late = !dim && myEnd(x.d) < t, w = el('div', 'my-r' + (dim ? ' dn' : '') + (late ? ' od' : '')), b = el('button', 'att-r'), ck = el('button', 'my-c' + (x.c ? ' on' : ''), x.c ? '\u2713' : ''); ck.type = 'button'; ck.setAttribute('aria-label', x.c ? '未完了に戻す' : '完了にする'); ck.onclick = () => { if (myBusy) return; const m = MY.find(y => y.k === x.k); if (!m) return; const fin = () => { myBusy = false; m.c = !m.c; saveMy(); myPulse = true; refreshMy(); }; if (!animOK()) { fin(); return; } myBusy = true; ck.classList.add('pk'); setTimeout(() => outThen(w, 'out', 200, fin), 130); }; b.type = 'button'; b.append(el('span', 'dt', myDate(x.d || '') + (myTimeOf(x) ? '  ' + myTimeOf(x) : '')), el('span', 't', x.t || '')); b.onclick = () => qGo(x.t || ''); const c = el('button', 'my-x', '\u2715'); c.type = 'button'; c.setAttribute('aria-label', 'PLANSから外す'); c.onclick = () => { if (myBusy) return; myBusy = true; outThen(w, 'out', 200, () => { myBusy = false; const i = MY.findIndex(y => y.k === x.k); if (i >= 0) MY.splice(i, 1); saveMy(); myPulse = true; refreshMy(); }); }; w.append(ck, b, c); if (x.k === myNewK || (dim && myDoneIn)) w.classList.add('in'); return w; };
+    const row = (x, dim) => { const late = !dim && myEnd(x.d) < t, w = el('div', 'my-r' + (dim ? ' dn' : '') + (late ? ' od' : '')), b = el('button', 'att-r'), ck = el('button', 'my-c' + (x.c ? ' on' : ''), x.c ? '\u2713' : ''); ck.type = 'button'; ck.setAttribute('aria-label', x.c ? '未完了に戻す' : '完了にする'); ck.onclick = () => { if (myBusy) return; const m = MY.find(y => y.k === x.k); if (!m) return; const fin = () => { myBusy = false; m.c = !m.c; saveMy(); myPulse = true; refreshMy(); }; if (!animOK()) { fin(); return; } myBusy = true; ck.classList.add('pk'); setTimeout(() => outThen(w, 'out', 200, fin), 130); }; b.type = 'button'; b.append(el('span', 'dt', myDate(x.d || '') + (myTimeOf(x) ? '  ' + myTimeOf(x) : '')), el('span', 't', x.t || '')); b.onclick = () => qGo(x.t || ''); const c = el('button', 'my-x', '\u2715'); c.type = 'button'; c.setAttribute('aria-label', 'PLANから外す'); c.onclick = () => { if (myBusy) return; myBusy = true; outThen(w, 'out', 200, () => { myBusy = false; const i = MY.findIndex(y => y.k === x.k); if (i >= 0) MY.splice(i, 1); saveMy(); myPulse = true; refreshMy(); }); }; w.append(ck, b, c); if (x.k === myNewK || (dim && myDoneIn)) w.classList.add('in'); return w; };
     {   // MY COLLECTION: 手元に残るもの(日付の新しい順)。✕で外す
       const cl = COL.slice().sort((a, b) => String(b.d).localeCompare(String(a.d)));
       if (!cl.length) diC.append(el('div', 'prog-h', 'コレクションはまだありません / カードの COLLECT ボタンで追加できます'));
@@ -954,7 +954,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     }
     const capC = el('div', 'prog-c', colTot ? '集めた ' + colN + ' / ' + colTot + ' (' + Math.round(colN * 100 / colTot) + '%)' : '対象のものはまだありません');
     myNewK = ''; myDoneIn = false; myPulse = false;
-    return [{ key: 'plan', name: 'PLANS', bar: barP, cap: capP, dw: dP }, { key: 'col', name: 'COLLECTION', bar: barC, cap: capC, dw: dC }];
+    return [{ key: 'plan', name: 'PLAN', bar: barP, cap: capP, dw: dP }, { key: 'col', name: 'COLLECTION', bar: barC, cap: capC, dw: dC }];
   };
   // ===== 進捗のカード: MY PLAN・MY COLLECTION・HEARD・ATTENDED の4タブを1枚にまとめ、LINKS と LIVES で同じものを出す =====
   let cardMode = (() => { try { const v = localStorage.getItem('su_card_mode'); return ['plan', 'col', 'song', 'live'].indexOf(v) >= 0 ? v : 'plan'; } catch (e) { return 'plan'; } })(), cardOpen = false;
@@ -1196,7 +1196,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     const setAll = cardOpen => { h.classList.remove('hid', 'hidd'); ts.forEach(t => setTour(t, false)); gs.forEach(g => { setDay(g, false); cardsOf(g).forEach(c => setCard(c, cardOpen)); }); };
     const isFull = gs.length > 0 && gs.every(g => !g.classList.contains('closed') && cardsOf(g).every(c => c.classList.contains('open')));
     const hidden = h.classList.contains('hid') || h.classList.contains('hidd') || (ts.length ? ts.every(t => t.classList.contains('tclosed')) : gs.every(g => g.classList.contains('closed')));
-    if (hidden) setAll(false);
+    if (hidden) { if (h.classList.contains('hid') || h.classList.contains('hidd')) h.parentNode.querySelectorAll('[style*="animation"]').forEach(n => { n.style.animation = ''; n.style.animationDelay = ''; }); setAll(false); }   // 見出しだけの状態から開くとき、最初の表示で付けた遅れ(animation-delay)が、再表示のたびに効かないようにする
     else if (isFull) { if (ts.length) { ts.forEach(t => setTour(t, true)); h.classList.add('hidd'); } else h.classList.add('hid'); }
     else setAll(true);
     syncHero();
@@ -1723,7 +1723,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
           }
         }
         { const sub = rh.querySelector('.hero-s'), num = el('span', 'cnt', ''); sub.textContent = ''; sub.append(num, '件のSARD UNDERGROUND'); countTo(num, prevRes ? rcnt : 0, arrR.length); rcnt = arrR.length; rcntOn = true; setRsCnt($('secbar'), arrR.length); }   // 「○件のSARD UNDERGROUND」(フィルターで絞ると件数も更新。数字はカウンターのように動く)
-        if (!arrR.length) { const c = el('div', 'card empty'); c.append(el('div', 'ttl', '予定はありません')); $('view').append(c); list = []; shown = 0; }
+        if (!arrR.length) { const c = el('div', 'card empty'); c.append(el('div', 'ttl', '検索結果はありません')); $('view').append(c); list = []; shown = 0; }
         else dayList(arrR, false);   // 新しい日から順
         cascadeView();
       } else if (isDateQ()) dayList(arr); else grid(arr.map(i => cardOf(i)));
@@ -1983,7 +1983,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     };
     const ptRow = (k, nm, hint) => row(nm, [['show', 'SHOW'], ['hide', 'HIDE']], pOn(k) ? 'show' : 'hide', v => { const had = pAny(); SET.pt[k] = v === 'show'; if (!had && pAny()) cardIn = 'card'; if (had && !pAny()) { saveSet(); outThen(document.querySelector('#view > .prog'), 'cout', 240, () => render()); return; } render(); }, hint);
     w.append(row('RECOMMEND', [['show', 'SHOW'], ['hide', 'HIDE']], SET.rec ? 'show' : 'hide', v => { SET.rec = v === 'show'; if (SET.rec) recApi.show(); else recApi.hide(); }, '\u753b\u9762\u53f3\u4e0b\u306e\u304a\u3059\u3059\u3081\u30dc\u30bf\u30f3\u306e\u8868\u793a'),
-      ptRow('plan', 'PLANS', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6\u3068\u3001\u30ab\u30fc\u30c9\u306e PLAN \u30dc\u30bf\u30f3(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)'),
+      ptRow('plan', 'PLAN', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6\u3068\u3001\u30ab\u30fc\u30c9\u306e PLAN \u30dc\u30bf\u30f3(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)'),
       ptRow('col', 'COLLECTION', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6\u3068\u3001\u30ab\u30fc\u30c9\u306e COLLECT \u30dc\u30bf\u30f3(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)'),
       ptRow('song', 'HEARD', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)\u3002HEARD \u3068 ATTENDED \u306e\u4e21\u65b9\u3092\u9694\u3059\u3068\u3001ATTEND \u30dc\u30bf\u30f3\u3082\u9690\u308c\u307e\u3059'),
       ptRow('live', 'ATTENDED', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)\u3002HEARD \u3068 ATTENDED \u306e\u4e21\u65b9\u3092\u9694\u3059\u3068\u3001ATTEND \u30dc\u30bf\u30f3\u3082\u9690\u308c\u307e\u3059'));
