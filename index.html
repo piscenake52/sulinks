@@ -611,6 +611,7 @@ html::-webkit-scrollbar-thumb{background:var(--card2);border-radius:4px}
 html::-webkit-scrollbar-thumb:hover{background:var(--line)}
 
 .btn.col[hidden]{display:none}
+.sub .cr{display:inline-block;margin-right:12px}
 .sec-b small,.secbar.res .sec-b small{opacity:1}.sec-b:not(.on) small{color:var(--soft)}.sec-b.on small{font-weight:700}   /* タブの日本語: 明るく。選んでいるタブは太字 */
 .mstrip .chip:not(.dat):not(.on){--bc:var(--card2);color:var(--dim)}   /* データのない年・月: 枠も文字も暗くして、選べるものとの差を強める */
 .card.cxl{border-style:dashed}.card.cxl .ttl{color:var(--mut);text-decoration:line-through;text-decoration-color:var(--err)}.card.fold.open.cxl{border-color:var(--line);box-shadow:none}   /* 中止・延期の公演: 破線の枠と、取り消し線のタイトル */
@@ -628,7 +629,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
 <script>try{var sw=parseInt(localStorage.getItem('su_w')||'0',10);if(sw&&window.matchMedia('(min-width:1024px)').matches)document.documentElement.style.setProperty('--w',sw+'px')}catch(e){}</script>
 <div id="top"><a id="site" href="https://sard-under-links.blogspot.com/">SARD UNDERLINKS</a><div id="modes"></div><div id="tabSw" role="tablist"><button type="button" data-tab="search" class="on">LINKS</button><button type="button" data-tab="setlist">LIVES</button></div><button type="button" id="setBtn" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
 <header><div class="wrap">
-  <div id="qrow"><input id="q" type="search" placeholder="曲名 / キーワード / 日付 (2024, 202403, 2024.03.15)　-語 で除外" autocomplete="off"/><button type="button" id="calBtn" aria-label="カレンダーから日付を選ぶ"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg></button></div>
+  <div id="qrow"><input id="q" type="search" placeholder="曲名 / キーワード / 日付" autocomplete="off"/><button type="button" id="calBtn" aria-label="カレンダーから日付を選ぶ"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg></button></div>
   <ul id="sug" role="listbox" hidden="hidden"></ul>
 </div></header>
 <main>
@@ -668,7 +669,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const MAINC = ['LIVE', 'RELEASE', 'EVENT', 'TV', 'RADIO', 'FUNCTION'], BC = { LIVE: '#4ade80', TOUR: '#2dd4bf', FES: '#a3e635', EVENT: '#fb923c', RELEASE: '#c084fc', 'RELEASE EVENT': '#e879f9', TV: '#60a5fa', RADIO: '#fbbf24', FUNCTION: '#f472b6', X: '#d4d4d8', SNS: '#d4d4d8', INSTAGRAM: '#d4d4d8', TIKTOK: '#d4d4d8', YOUTUBE: '#ff4a2e', WEB: '#94a3b8' }, bcOf = lab => BC[lab] || '#94a3b8';   // カテゴリの枠の色は、種別ごとに固定(URLの種類では変えない)
   const badgeOf = i => MAINC.find(k => i.cats.indexOf(k) >= 0) || SRCCAT[i.src] || i.cats[0] || i.contents || '--';
   const srcOf = u => { const h = String(u || '').toLowerCase(); return !h ? '--' : /x\.com|twitter\.com/.test(h) ? 'X' : /instagram\.com/.test(h) ? 'IG' : /tiktok\.com/.test(h) ? 'TT' : /youtu\.be|youtube\.com/.test(h) ? 'YT' : 'WEB'; };
-  const CATS = { LIVE: ['LIVE'], TOUR: ['TOUR'], RELEASE: ['RELEASE', 'CD', 'BD', 'DVD', 'DIGITAL', 'MUSICCARD', 'GOODS', 'BOOK', 'MAGAZINE', 'NEWSPAPER'], EVENT: ['EVENT', 'FANMEETING', 'RELEASEEVENT', 'STAGE', 'TICKET', 'ANNIVERSARY', 'BIRTHDAY', 'DEBUT', 'FORMATION', 'CAMPAIGN'], TV: ['TV'], RADIO: ['RADIO'], FUNCTION: ['FANCLUB'], SNS: ['SNS', 'YOUTUBE'], WEB: ['WEB'] };
+  const CATS = { LIVE: ['LIVE'], TOUR: ['TOUR'], RELEASE: ['RELEASE', 'CD', 'BD', 'DVD', 'DIGITAL', 'MUSICCARD', 'GOODS', 'BOOK', 'MAGAZINE', 'NEWSPAPER'], EVENT: ['EVENT', 'FANMEETING', 'RELEASEEVENT', 'STAGE', 'TICKET', 'ANNIVERSARY', 'BIRTHDAY', 'DEBUT', 'FORMATION', 'CAMPAIGN'], TV: ['TV'], RADIO: ['RADIO'], FUNCTION: ['FANCLUB'], SNS: ['SNS'], WEB: ['WEB'] };
   const SRCCAT = { X: 'X', IG: 'INSTAGRAM', TT: 'TIKTOK', YT: 'YOUTUBE' };
   const catOf = (contents, s) => {
     const c = String(contents || '').toUpperCase(), out = [];
@@ -676,7 +677,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     if (!out.length && s === 'WEB') out.push('WEB');
     if (SRCCAT[s] && out.indexOf(SRCCAT[s]) < 0) out.push(SRCCAT[s]);
     if (c === 'YOUTUBE' && out.indexOf('YOUTUBE') < 0) out.push('YOUTUBE');
-    if ((SRCCAT[s] || c === 'SNS' || c === 'YOUTUBE') && out.indexOf('SNS') < 0) out.push('SNS');
+    if (((SRCCAT[s] && s !== 'YT') || c === 'SNS') && out.indexOf('SNS') < 0) out.push('SNS');   // SNSは、X・INSTAGRAM・TIKTOKだけ(YOUTUBEは含めない)
     return out;
   };
   const okUrl = u => /^https?:\/\//i.test(u || '');
@@ -705,7 +706,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const lkOf = e => { const c = String(e.cat || '').toLowerCase(), k = String(e.kind || '').toLowerCase(); return (k === 'releaseevent' || k === 'release') ? 'RELEASE EVENT' : k === 'fes' ? 'FES' : c === 'event' ? 'EVENT' : c === 'tour' ? 'TOUR' : 'LIVE'; };   // cat=大分類(live/tour/event)、kind=その中の区分(releaseeventなど。何を入れるかは今後決める)
   const build = () => {
     const sid2 = new Map(data.songs.filter(o => o && o.id != null).map(o => [String(o.id), o]));   // 曲IDから曲を引く
-    data.setlist.forEach(e => (e.songs || []).forEach(s => { const f = s && s.song != null ? sid2.get(String(s.song)) : null; if (f) { s.title = f.title; if (f.original) s.original = f.original; } }));
+    data.setlist.forEach(e => (e.songs || []).forEach(s => { const f = s && s.song != null ? sid2.get(String(s.song)) : null; if (f) { s.title = f.title; if (f.original) s.original = f.original; s.cr = [['作詞', f.lyricist], ['作曲', f.composer], ['編曲', f.arranger]].filter(x => x[1]); } }));   // 作詞・作曲・編曲(曲のデータにあるものだけ)
     const vids = new Map(); data.videos.forEach(v => { if (v && v.song != null && v.song !== '') { const k = String(v.song); if (!vids.has(k)) vids.set(k, []); vids.get(k).push({ label: v.label, url: v.url, lyric: v.lyric }); } });
     const tours = new Map();
     data.setlist.forEach(e => (e.songs || []).forEach(s => { if (s && s.title) { const k = tkey(s.title); if (!tours.has(k)) tours.set(k, []); tours.get(k).push(e); } }));
@@ -762,6 +763,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
         const tr = el('div', ''); tr.append(document.createTextNode(s.title)); if (isEnc(s)) tr.append(el('span', 'tg', 'ENCORE')); if (isFirst(s)) tr.append(el('span', 'tg', '初演')); w.append(tr);
         const sub = [s.type && s.type !== 'song' && !isEnc(s) && !isFirst(s) ? s.type : '', s.original, isFirst(s) && /^初演$/.test(String(s.notes || '').trim()) ? '' : s.notes].filter(Boolean).join(' / ');
         if (sub) w.append(el('div', 'sub', sub));
+        if (s.cr && s.cr.length) { const cr = el('div', 'sub'); s.cr.forEach(x => cr.append(el('span', 'cr', x[0] + ' ' + x[1]))); w.append(cr); }
         li.append(el('i', '', String(s.order || i + 1)), w);
         const f = SONGS.find(x => tkey(x.title) === tkey(s.title)); if (f && okUrl(f.o.link)) { const a = el('a', '', '\u25B6'); a.href = f.o.link; a.target = '_blank'; a.rel = 'noopener'; li.append(a); }
         if (pAtt()) li.append(songAtt(sid, s, syncs));
@@ -2002,13 +2004,13 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     $('setBtn').onclick = () => { renderSettings(); $('setdlg').showModal(); };
   })();
   // ===== 検索候補(入力中に最大10件。曲名・ライブ名・お知らせ名・キーワード・タグ) =====
-  const sug = $('sug'), SUGMAX = 10, KORD = { SONG: 0, LIVE: 1, ALBUM: 2, SINGLE: 3, ORIGINAL: 3.5, INFO: 4, WORD: 5 };
+  const sug = $('sug'), SUGMAX = 10, KORD = { CREDIT: 4.5, SONG: 0, LIVE: 1, ALBUM: 2, SINGLE: 3, ORIGINAL: 3.5, INFO: 4, WORD: 5 };
   let SUG = [], sugI = -1, sugList = [];
   let sugDirty = false;
   const buildSug = () => {
     const seen = new Set(); SUG = [];
     const add = (text, kind, yo) => { text = String(text || '').trim(); if (!text) return; const n = norm(text); if (seen.has(n)) return; seen.add(n); SUG.push({ text, kind, n, y: norm([].concat(yo || []).join(' ')) }); };
-    SONGS.forEach(s => { add(s.title, 'SONG', s.yo); s.kw.forEach(k => add(k, 'WORD')); s.albums.forEach(a => add(a, 'ALBUM')); s.singles.forEach(a => add(a, 'SINGLE')); if (s.o.original) add(s.o.original, 'ORIGINAL'); if (s.o.original_work) add(s.o.original_work, 'ORIGINAL'); });
+    SONGS.forEach(s => { [s.o.lyricist, s.o.composer, s.o.arranger].forEach(v => String(v || '').split(' / ').forEach(n => add(n, 'CREDIT'))); add(s.title, 'SONG', s.yo); s.kw.forEach(k => add(k, 'WORD')); s.albums.forEach(a => add(a, 'ALBUM')); s.singles.forEach(a => add(a, 'SINGLE')); if (s.o.original) add(s.o.original, 'ORIGINAL'); if (s.o.original_work) add(s.o.original_work, 'ORIGINAL'); });
     data.logs.forEach(o => (o.tags || []).forEach(t => add(t, 'WORD')));
     LIVES.forEach(l => { if (l.title && l.title !== 'SETLIST') add(l.title, 'LIVE', l.yo); });
     INFOS.forEach(i => add(i.title, 'INFO', i.yo));
@@ -2022,7 +2024,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     SINGLES = Array.from(new Set([].concat(...SONGS.map(s => s.singles)))).sort((a, b) => a.localeCompare(b, 'ja'));
     const uniq = f => Array.from(new Set(LIVES.map(l => l[f]).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ja'));
     AREAS = uniq('area'); VENUES = uniq('venue'); TOURS = uniq('tour');
-    LIVES.forEach(l => { const e = SLMAP.get(l.sid), nmS = new Set(); ((e && e.songs) || []).forEach(s => { const f = s && SMAP.get(tkey(s.title)); if (f) f.albums.concat(f.singles, f.yo).forEach(x => nmS.add(x)); }); if (nmS.size) l.hay += ' ' + norm(Array.from(nmS).join(' ')); });
+    LIVES.forEach(l => { const e = SLMAP.get(l.sid), nmS = new Set(); ((e && e.songs) || []).forEach(s => { const f = s && SMAP.get(tkey(s.title)); if (f) f.albums.concat(f.singles, f.yo, [f.o.lyricist, f.o.composer, f.o.arranger].filter(Boolean)).forEach(x => nmS.add(x)); }); if (nmS.size) l.hay += ' ' + norm(Array.from(nmS).join(' ')); });   // 作詞・作曲・編曲の名前でも、ライブを探せる
   };
   let statsDirty = false;
   const stats = () => { if (statsDirty) { statsDirty = false; buildStats(); } return PLAYED; };   // 使うときに集計
@@ -2051,7 +2053,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
       unshut(sug); return;
     }
     if (!last || /\s$/.test(v) || last[0] === '-' || last.indexOf('"') >= 0 || /^[\d.\/-]+$/.test(last)) { hideSug(); return; }
-    sugList = (tab === 'setlist' ? SUG.filter(c => ['SONG', 'LIVE', 'ALBUM', 'SINGLE'].indexOf(c.kind) >= 0) : SUG).map(c => ({ c, s: c.n.indexOf(last) >= 0 ? c.n.indexOf(last) : (c.y ? c.y.indexOf(last) : -1) })).filter(x => x.s >= 0)
+    sugList = (tab === 'setlist' ? SUG.filter(c => ['SONG', 'LIVE', 'ALBUM', 'SINGLE', 'CREDIT'].indexOf(c.kind) >= 0) : SUG.filter(c => c.kind !== 'CREDIT')).map(c => ({ c, s: c.n.indexOf(last) >= 0 ? c.n.indexOf(last) : (c.y ? c.y.indexOf(last) : -1) })).filter(x => x.s >= 0)
       .sort((a, b) => (a.s === 0 ? 0 : 1) - (b.s === 0 ? 0 : 1) || KORD[a.c.kind] - KORD[b.c.kind] || a.c.text.length - b.c.text.length)
       .slice(0, SUGMAX).map(x => x.c);
     sug.textContent = ''; sugI = -1;
@@ -2103,7 +2105,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   document.addEventListener('click', e => { const d = performance.now() - kickT, de = document.documentElement.style; de.setProperty('--kd', (e.target.closest && e.target.closest('.chip') && d < 300 ? -d : 0) + 'ms'); setTimeout(() => de.setProperty('--kd', '0ms'), 400); }, true);   // 押した瞬間に始めた動きの続きから、作り直されたチップが動く(動きが2回にならない)
   document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('.chip'); if (!c || !c.isConnected || !c.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; kickT = performance.now(); const s = getComputedStyle(c).getPropertyValue('--sl').trim() || '7.5px', rest = 'polygon(' + s + ' 0,100% 0,calc(100% - ' + s + ') 100%,0 100%)', sl = 'polygon(calc(' + s + ' * 2.2) 0,100% 0,calc(100% - ' + s + ' * 2.2) 100%,0 100%)', k = [{ clipPath: rest, easing: 'cubic-bezier(0,0,.2,1)' }, { clipPath: sl, offset: .14, easing: 'cubic-bezier(.2,.9,.3,1.25)' }, { clipPath: rest }], o = { duration: 300, easing: 'linear' }; c.animate(k, o); try { c.animate(k, Object.assign({ pseudoElement: '::before' }, o)); } catch (x) {} });   // チップを押したとき、一瞬だけ斜めになって戻る
   window.addEventListener('pageshow', e => { if (e.persisted) { $('q').value = ''; if (qs || fCount()) { qs = ''; rtab = false; FLT.cat = []; FLT.mem = []; $('qrow').classList.remove('fon'); drawSel(); render(); } } });
-  const mq = window.matchMedia('(max-width:640px)'), ph = () => { const sl = tab === 'setlist'; $('q').placeholder = mq.matches ? (sl ? 'ライブ名 / 曲名 / 日付' : '曲名 / キーワード / 日付') : (sl ? 'ライブ名 / 曲名 / ALBUM / SINGLE / 日付 (2024, 202403, 2024.03.15)' : '曲名 / キーワード / 日付 (2024, 202403, 2024.03.15)\u3000-語 で除外'); }; ph(); if (mq.addEventListener) mq.addEventListener('change', ph);
+  const ph = () => { $('q').placeholder = tab === 'setlist' ? 'ライブ名 / 曲名 / 日付' : '曲名 / キーワード / 日付'; }; ph();   // 検索窓の案内文: 画面の幅に関係なく、同じ短い表記
   const closeDlg = d => { if (!d.open || d.classList.contains('out')) return; d.classList.add('out'); setTimeout(() => { d.classList.remove('out'); d.close(); }, 180); };
   [$('dlg'), $('rdlg'), $('setdlg')].forEach(d => { d.onclick = e => { if (e.target === d) closeDlg(d); }; d.addEventListener('cancel', e => { e.preventDefault(); closeDlg(d); }); });
   $('dclose').onclick = () => closeDlg($('dlg')); $('rclose').onclick = () => closeDlg($('rdlg')); $('setclose').onclick = () => closeDlg($('setdlg'));
@@ -2129,7 +2131,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const NORM = {
     logs: o => ({ date: o.date, time: o.time, contents: String(o.cat || '').toUpperCase(), title: o.title, url: o.url, groups: o.members, relations: o.relations, tags: o.tags, release: o.release, yomi: o.yomi, display_pc: o.display_pc, setlistid: o.live, origin: o.src }),
     setlist: e => ({ setlistid: e.id, title: e.title, venue: e.venue, area: e.area, cat: e.cat, kind: e.kind, tour: e.tour, member: e.members, open: e.open, yomi: e.yomi, songs: arr(e.songs).map(s => s && typeof s === 'object' ? { order: s.no, song: s.song, title: s.title, type: s.type, notes: s.note } : s) }),
-    songs: o => { const rl = arr(o.release), og = o.original || {}; return { id: o.id, title: o.title, yomi: o.yomi, release: o.date, keywords: o.keywords, link: o.url, utanet: o.lyricsid, lyric: o.lyric, album: rl.filter(x => x && x.type === 'album').map(x => x.name), single: rl.filter(x => x && x.type === 'single').map(x => x.name), original: og.name, original_title: og.title, original_year: og.year, original_work: og.work }; },
+    songs: o => { const rl = arr(o.release), og = o.original || {}; return { id: o.id, title: o.title, yomi: o.yomi, release: o.date, keywords: o.keywords, link: o.url, utanet: o.lyricsid, lyric: o.lyric, album: rl.filter(x => x && x.type === 'album').map(x => x.name), single: rl.filter(x => x && x.type === 'single').map(x => x.name), original: og.name, original_title: og.title, original_year: og.year, original_work: og.work, lyricist: o.lyricist, composer: o.composer, arranger: o.arranger }; },
     videos: o => ({ id: o.id, title: o.title, label: o.label, url: o.url, song: o.song, lyric: o.lyric })
   };
   const expand = (name, a) => !Array.isArray(a) ? [] : a.map(o => o && typeof o === 'object' ? NORM[name](o) : o);
