@@ -455,9 +455,10 @@ body.noanim .secbar.zm .sec-b .sec-l{animation:none}
 .tour-h .tn1,.tour-h .tn2{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tour-h .tn2{font-size:13px;line-height:1.2}
 .tour-h .solo .tn1{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere;line-height:1}
-.tour-h .tn.mon{justify-content:center}
-.tour-h .mon-t{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.15}   /* BEFORE・AFTERの年月の小見出し: 月名と年を改行せずに1行で。年は月名より少し小さく */
-.tour-h .mon-y{font-size:.74em;margin-left:.45em;letter-spacing:.04em}
+.tour-h .tn.mon{font:400 22px/1 'Anton','Noto Sans JP',sans-serif;letter-spacing:.04em;justify-content:center}
+.tour-h .mon-t{display:flex;flex-direction:column;align-items:flex-start;line-height:1}
+.tour-h .mon-n{display:block;line-height:1}
+.tour-h .mon-y{display:block;font-size:12px;line-height:1;margin-top:2px;letter-spacing:.04em}   /* BEFORE・AFTERの年月の小見出し: 月名をAntonで上に、年を下に小さく。左にそろえる */
 .tour-g.tclosed .tour-h .tn{transform:none}
 .tour-h .chv{opacity:.75;transform:rotate(225deg)}
 .tour-g.tclosed .tour-h .chv{transform:rotate(45deg)}
