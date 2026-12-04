@@ -611,6 +611,7 @@ html::-webkit-scrollbar-thumb{background:var(--card2);border-radius:4px}
 html::-webkit-scrollbar-thumb:hover{background:var(--line)}
 
 .btn.col[hidden]{display:none}
+.bk-b{display:flex;gap:6px;flex-wrap:wrap}.bk-p{margin-top:8px}.bk-p .btn{margin:6px 6px 0 0}.bk-t{display:block;width:100%;min-height:110px;margin-top:6px;padding:8px;background:var(--face);color:var(--fg);border:1px solid var(--line);border-radius:8px;font:12px/1.4 ui-monospace,monospace;resize:vertical}.bk-e{color:var(--err)}.bk-p .seg{margin-top:8px}   /* BACKUP */
 .sub .cr{display:inline-block;margin-right:12px}
 .sec-b small,.secbar.res .sec-b small{opacity:1}.sec-b:not(.on) small{color:var(--soft)}.sec-b.on small{font-weight:700}   /* タブの日本語: 明るく。選んでいるタブは太字 */
 .mstrip .chip:not(.dat):not(.on){--bc:var(--card2);color:var(--dim)}   /* データのない年・月: 枠も文字も暗くして、選べるものとの差を強める */
@@ -1973,6 +1974,67 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     tb.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
   })();
 
+  // ===== BACKUP: 記録(PLAN・COLLECTION・ATTENDED)と設定の書き出しと読み込み =====
+  let bkMsg = '';
+  const BK_APP = 'sulinks', BK_V = 1, bkDate = () => { const d = new Date(); return '' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()); };
+  const bkOut = () => JSON.stringify({ app: BK_APP, v: BK_V, date: bkDate(), att: Array.from(att), attS: Array.from(attS), attX: Array.from(attX), my: MY, col: COL, set: { rec: SET.rec, pt: SET.pt }, name: recName });
+  const bkParse = txt => {   // 書き出した文字列を調べて 安全な形に整える(形が違うものは受け付けない)
+    let o; try { o = JSON.parse(String(txt || '').trim()); } catch (e) { return { err: '読み込めません 書き出した文字列を そのまま貼ってください' }; }
+    if (!o || o.app !== BK_APP || typeof o.v !== 'number') return { err: 'このサイトのバックアップではありません' };
+    if (o.v > BK_V) return { err: '新しい版のバックアップです ページを更新してから読み込んでください' };
+    const str = a => Array.from(new Set((Array.isArray(a) ? a : []).filter(x => typeof x === 'string' && x.length < 200))).slice(0, 5000);
+    const objs = (a, f) => { const seen = new Set(); return (Array.isArray(a) ? a : []).filter(x => x && typeof x === 'object' && typeof x.k === 'string' && x.k.length < 300 && !seen.has(x.k) && seen.add(x.k)).slice(0, 1000).map(f); };
+    const sv = o.set && typeof o.set === 'object' ? o.set : {}, pt = {};
+    Object.keys(SET.pt).forEach(k => { if (sv.pt && typeof sv.pt[k] === 'boolean') pt[k] = sv.pt[k]; });
+    return { att: str(o.att), attS: str(o.attS), attX: str(o.attX),
+      my: objs(o.my, x => { const r = { k: x.k, d: String(x.d || ''), h: String(x.h || ''), t: String(x.t || ''), x: String(x.x || '') }; if (x.c) r.c = true; return r; }),
+      col: objs(o.col, x => ({ k: x.k, d: String(x.d || ''), h: String(x.h || ''), t: String(x.t || ''), c: String(x.c || '') })),
+      set: { rec: typeof sv.rec === 'boolean' ? sv.rec : undefined, pt }, name: typeof o.name === 'string' ? o.name.slice(0, 40) : '' };
+  };
+  const bkNew = b => ({ my: b.my.filter(x => !MY.some(y => y.k === x.k)).length, col: b.col.filter(x => !COL.some(y => y.k === x.k)).length, att: b.att.filter(x => !att.has(x)).length, attS: b.attS.filter(x => !attS.has(x)).length });
+  const bkApply = (b, replace) => {
+    if (replace) { att.clear(); attS.clear(); attX.clear(); MY.length = 0; COL.length = 0; }
+    b.att.forEach(x => att.add(x)); b.attS.forEach(x => attS.add(x)); b.attX.forEach(x => attX.add(x));
+    b.my.forEach(x => { const m = MY.find(y => y.k === x.k); if (!m) MY.push(x); else if (x.c && !m.c) m.c = true; });
+    b.col.forEach(x => { if (!COL.some(y => y.k === x.k)) COL.push(x); });
+    if (replace) { if (b.set.rec !== undefined) SET.rec = b.set.rec; Object.keys(b.set.pt).forEach(k => { SET.pt[k] = b.set.pt[k]; }); recName = b.name; try { if (recName) localStorage.setItem('su_name', recName); else localStorage.removeItem('su_name'); } catch (e) {} }
+    else if (!recName && b.name) { recName = b.name; try { localStorage.setItem('su_name', recName); } catch (e) {} }
+    saveAtt(); saveAttX(); saveAttS(); saveMy(); saveCol(); saveSet(); heardSet = null; render();
+  };
+  const bkBlock = () => {
+    const r = el('div', 'set-r'), row = el('div', 'bk-b'), p = el('div', 'bk-p');
+    const btn = (t, fn) => { const b = el('button', 'btn', t); b.type = 'button'; b.onclick = fn; return b; };
+    const note = (t, err) => p.append(el('div', 'set-h' + (err ? ' bk-e' : ''), t));
+    const area = () => { const t = document.createElement('textarea'); t.className = 'bk-t'; t.spellcheck = false; return t; };
+    const showOut = () => {
+      p.textContent = ''; const t = area(); t.readOnly = true; t.value = bkOut(); t.onfocus = () => t.select();
+      note('書き出した文字列は 別の端末の 読み込み に貼ってください'); p.append(t);
+      const cp = btn('コピー', () => { const done = () => { cp.textContent = 'コピーしました'; clearTimeout(cp._t); cp._t = setTimeout(() => { cp.textContent = 'コピー'; }, 1400); }; try { navigator.clipboard.writeText(t.value).then(done, () => {}); } catch (e) { t.select(); try { document.execCommand('copy'); done(); } catch (e2) {} } });
+      const sv = btn('ファイルに保存', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t.value], { type: 'application/json' })); a.download = 'sulinks-backup-' + bkDate() + '.json'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+      p.append(cp, sv);
+    };
+    const showIn = () => {
+      p.textContent = ''; let rep = false; const t = area(); t.placeholder = '書き出した文字列を貼り付け'; const out = el('div'), fi = document.createElement('input'); fi.type = 'file'; fi.accept = '.json,.txt,application/json,text/plain'; fi.hidden = true;
+      fi.onchange = () => { const f = fi.files && fi.files[0]; if (f) { const rd = new FileReader(); rd.onload = () => { t.value = String(rd.result || ''); out.textContent = ''; }; rd.readAsText(f); } fi.value = ''; };
+      const seg = el('div', 'seg'), mk = (lab, v) => { const x = el('button', rep === v ? 'on' : '', lab); x.type = 'button'; x.onclick = () => { rep = v; Array.from(seg.children).forEach(c => c.classList.toggle('on', c === x)); out.textContent = ''; }; return x; };
+      seg.append(mk('足す', false), mk('置き換える', true));
+      note('今の記録に 足す か 置き換える かを選びます'); p.append(t, fi, seg);
+      p.append(btn('ファイルを選ぶ', () => fi.click()), btn('内容を確認', () => {
+        out.textContent = ''; const b = bkParse(t.value);
+        if (b.err) { out.append(el('div', 'set-h bk-e', b.err)); return; }
+        const n = bkNew(b), line = (a, c, d, e) => '予定 ' + a + ' / コレクション ' + c + ' / ライブ ' + d + ' / 曲ごと ' + e;
+        out.append(el('div', 'set-h', '読み込む内容: ' + line(b.my.length, b.col.length, b.att.length, b.attS.length)));
+        if (!rep) out.append(el('div', 'set-h', '新しく増える分: ' + line(n.my, n.col, n.att, n.attS)));
+        else out.append(el('div', 'set-h bk-e', '今の記録は 読み込む内容に置き換わります'));
+        out.append(btn(rep ? '置き換えて確定' : '足して確定', () => { if (rep && !window.confirm('今の記録を消して 置き換えます よろしいですか')) return; bkApply(b, rep); bkMsg = '読み込みました (' + (rep ? '置き換え' : '足す') + ')'; renderSettings(); }));
+      })); p.append(out);
+    };
+    row.append(btn('書き出し', showOut), btn('読み込み', showIn));
+    r.append(el('div', 'set-l', 'BACKUP'), row, el('div', 'set-h', 'PLAN COLLECTION ATTENDED の記録と設定を 文字列かファイルで書き出し 読み込みできます'));
+    if (bkMsg) { p.append(el('div', 'set-h', bkMsg)); bkMsg = ''; }
+    r.append(p); return r;
+  };
+
   const renderSettings = () => {
     const b = $('setbody'); b.textContent = '';
     const w = el('div', 'rec'); w.append(el('div', 'ttl', 'SETTINGS'));
@@ -1986,7 +2048,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
       ptRow('plan', 'PLAN', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6\u3068\u3001\u30ab\u30fc\u30c9\u306e PLAN \u30dc\u30bf\u30f3(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)'),
       ptRow('col', 'COLLECTION', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6\u3068\u3001\u30ab\u30fc\u30c9\u306e COLLECT \u30dc\u30bf\u30f3(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)'),
       ptRow('song', 'HEARD', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)\u3002HEARD \u3068 ATTENDED \u306e\u4e21\u65b9\u3092\u9694\u3059\u3068\u3001ATTEND \u30dc\u30bf\u30f3\u3082\u9690\u308c\u307e\u3059'),
-      ptRow('live', 'ATTENDED', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)\u3002HEARD \u3068 ATTENDED \u306e\u4e21\u65b9\u3092\u9694\u3059\u3068\u3001ATTEND \u30dc\u30bf\u30f3\u3082\u9690\u308c\u307e\u3059'));
+      ptRow('live', 'ATTENDED', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)\u3002HEARD \u3068 ATTENDED \u306e\u4e21\u65b9\u3092\u9694\u3059\u3068\u3001ATTEND \u30dc\u30bf\u30f3\u3082\u9690\u308c\u307e\u3059'), bkBlock());
     b.append(w);
   };
   (() => {
