@@ -793,7 +793,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const saveAttS = () => { try { localStorage.setItem('su_att_s', JSON.stringify(Array.from(attS))); } catch (e) {} };
   const songAtt = (sid, s, syncs) => {   // セトリの曲ごとのATTEND
     const k = sid + '|' + tkey(s.title), b = el('button', 'btn sm'); b.type = 'button';
-    const sync = () => { const on = att.has(sid) ? !attX.has(k) : attS.has(k); b.textContent = on ? 'ATTENDED' : 'ATTEND'; b.classList.toggle('on', on); b.disabled = false; };
+    const sync = () => { const on = att.has(sid) ? !attX.has(k) : attS.has(k); b.textContent = on ? 'ATTENDED' : '+ ATTEND'; b.classList.toggle('on', on); b.disabled = false; };
     b.onclick = () => {   // ライブ全体をATTENDEDしていても、曲ごとに外したり、また足したりできる
       if (att.has(sid)) { if (attX.has(k)) attX.delete(k); else attX.add(k); saveAttX(); } else { if (attS.has(k)) attS.delete(k); else attS.add(k); saveAttS(); }
       heardSet = null; sync(); progUpd();
@@ -809,7 +809,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   let attBtns = [];   // 画面にあるATTENDボタン(✕で外したとき、ボタンの表示も戻すため)
   const refreshAttBtns = sid => { attBtns = attBtns.filter(x => x.b.isConnected); attBtns.forEach(x => { if (x.sid === sid) x.sync(); }); };
   const attBtn = (sid, card, cb) => {
-    const lab = () => att.has(sid) ? 'ATTENDED' : 'ATTEND';
+    const lab = () => att.has(sid) ? 'ATTENDED' : '+ ATTEND';
     const b = el('button', 'btn'), sync = () => { b.textContent = lab(); b.classList.toggle('on', att.has(sid)); if (card) card.classList.toggle('att', att.has(sid)); };
     b.type = 'button'; sync(); attBtns.push({ sid, b, sync });
     b.onclick = () => { if (att.has(sid)) att.delete(sid); else att.add(sid); const xs = Array.from(attX).filter(x => x.indexOf(sid + '|') === 0); if (xs.length) { xs.forEach(x => attX.delete(x)); saveAttX(); }   // ライブ全体の切り替えで、曲ごとに外した記録はリセット
@@ -901,7 +901,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const myDate = d => d.length >= 8 ? fmtW(d) : d.length >= 6 ? d.slice(0, 4) + '.' + d.slice(4, 6) : d;   // 日付は、ATTENDEDのカードと同じ曜日つき(日付が年月だけのときは曜日なし)
   const myBtn = it => {
     const k = myKeyOf(it), b = el('button', 'btn my'); b.type = 'button'; b.dataset.k = k;
-    const sync = () => { const on = myHas(k); b.textContent = on ? 'PLANNED' : 'PLAN'; b.classList.toggle('myon', on); b.hidden = !on && myEnd(it.date || '') < todayKey(); };   // 過去の予定は追加できない(すでにMY PLANにあるものは、未実施・完了済とも表示する)
+    const sync = () => { const on = myHas(k); b.textContent = on ? 'PLANNED' : '+ PLAN'; b.classList.toggle('myon', on); b.hidden = !on && myEnd(it.date || '') < todayKey(); };   // 過去の予定は追加できない(すでにMY PLANにあるものは、未実施・完了済とも表示する)
     sync(); b._sync = sync;
     b.onclick = () => { const i = MY.findIndex(x => x.k === k); if (i >= 0) MY.splice(i, 1); else MY.unshift({ k, d: it.date || '', h: String(it.time || ''), t: it.title || '', x: it.kind || '' }); myPulse = true; if (i < 0) myNewK = k; saveMy(); refreshMy(); };
     return b;
@@ -913,7 +913,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const colHas = k => COL.some(x => x.k === k), colTarget = it => COLCATS.indexOf(String(it.contents || '').toUpperCase()) >= 0;
   const colBtn = it => {
     const k = myKeyOf(it), b = el('button', 'btn col'); b.type = 'button'; b.dataset.k = k;
-    const sync = () => { const on = colHas(k); b.textContent = on ? 'COLLECTED' : 'COLLECT'; b.classList.toggle('myon', on); };
+    const sync = () => { const on = colHas(k); b.textContent = on ? 'COLLECTED' : '+ COLLECT'; b.classList.toggle('myon', on); };
     sync(); b._sync = sync;
     b.onclick = () => { const i = COL.findIndex(x => x.k === k); if (i >= 0) COL.splice(i, 1); else COL.unshift({ k, d: it.date || '', h: String(it.time || ''), t: it.title || '', c: String(it.contents || '') }); saveCol(); refreshMy(); };
     return b;
