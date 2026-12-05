@@ -871,7 +871,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
       {   // 曲の一覧
         const hs = getHeard(), rest = []; stats().forEach((v, k) => { if (!hs.has(k)) rest.push(k); });   // まだ聴いていない曲: 今日までに演奏されたのに、記録がない曲
         const sw = el('div', 'prog-h');
-        [['heard', '聴いた曲 ' + hl.length], ['rest', 'まだ聴いていない曲 ' + rest.length]].forEach(([md, txt], ix) => { if (ix) sw.append(document.createTextNode(' / ')); const b = el('button', 'sw' + (attSong === md ? ' on' : ''), txt); b.type = 'button'; b.onclick = () => { if (attSong === md) return; attSong = md; try { localStorage.setItem('su_att_song', md); } catch (e) {} fill(); }; sw.append(b); });
+        [['heard', '聴いた曲 ' + hl.length], ['rest', 'まだ聴いていない曲 ' + rest.length]].forEach(([md, txt], ix) => { if (ix) sw.append(document.createTextNode(' / ')); const b = el('button', 'sw' + (attSong === md ? ' on' : ''), txt); b.type = 'button'; b.onclick = () => { if (attSong === md) return; attSong = md; try { localStorage.setItem('su_att_song', md); } catch (e) {} progUpd(); }; sw.append(b); });
         diS.append(sw);
         if (attSong === 'rest') {
           if (!rest.length) diS.append(el('div', 'prog-h', 'まだ聴いていない曲はありません'));
