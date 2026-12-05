@@ -616,7 +616,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
 .sub .cr{display:inline-block;margin-right:12px}
 .sec-b small,.secbar.res .sec-b small{opacity:1}.sec-b:not(.on) small{color:var(--soft)}.sec-b.on small{font-weight:700}   /* タブの日本語: 明るく。選んでいるタブは太字 */
 .mstrip .chip:not(.dat):not(.on){--bc:var(--card2);color:var(--dim)}   /* データのない年・月: 枠も文字も暗くして、選べるものとの差を強める */
-.card.cxl{border-style:dashed}.card.cxl .ttl{color:var(--mut);text-decoration:line-through;text-decoration-color:var(--err)}.card.fold.open.cxl{border-color:var(--line);box-shadow:none}   /* 中止・延期の公演: 破線の枠と、取り消し線のタイトル */
+.card.cxl{border-style:dashed}.card.cxl .ttl{color:var(--mut)}.card.fold.open.cxl{border-color:var(--line);box-shadow:none}   /* 中止・延期の公演: 破線の枠と、控えめな文字色のタイトル */
 .lpr{position:fixed;z-index:60;left:0;top:0;width:64px;height:64px;margin:-32px 0 0 -32px;border:3px solid var(--main);border-radius:50%;pointer-events:none;opacity:0}
 .lpr.on{animation:lprIn .45s linear forwards}
 .lpr.go{animation:lprGo .3s ease-out forwards}
@@ -758,7 +758,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     if (!e) b.append(el('div', 'sub', 'SETLIST NOT FOUND'));
     else {
       b.append(el('h2', '', flat(e.title) || 'SETLIST'), (() => { const sd = el('div', 'sub'); sd.append(el('span', 'dt', fmtW(sid)), document.createTextNode(e.venue ? '  ' + e.venue : '')); return sd; })());
-      const syncs = []; if (pAtt()) { const ar = el('div', 'act'); ar.append(attBtn(sid, null, () => syncs.forEach(f => f()))); b.append(ar); }   // ATTENDEDカードを非表示にしているときは、ポップアップのボタンも出さない
+      const syncs = []; if (pAtt() && !CXL.test(String(e.title || ''))) { const ar = el('div', 'act'); ar.append(attBtn(sid, null, () => syncs.forEach(f => f()))); b.append(ar); }   // ATTENDEDカードを非表示にしているときは、ポップアップのボタンも出さない
       const ol = el('ol');
       (e.songs || []).filter(s => s && s.title).slice().sort((x, y) => (x.order || 0) - (y.order || 0)).forEach((s, i) => {
         const li = el('li', hs.indexOf(tkey(s.title)) >= 0 ? 'hl' : ''), w = el('div');
@@ -1034,7 +1034,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const panelBtn = (a, pn, txt, fill) => { const b = el('button', 'btn', txt); b.type = 'button'; b.onclick = () => { const on = pn.dataset.k !== '1'; pn.dataset.k = on ? '1' : ''; b.classList.toggle('on', on); if (!on) { shut(pn, 170); return; } unshut(pn); pn.innerHTML = ''; fill(); }; a.append(b); };
   const openBtn = i => (okUrl(i.url) && i.src === 'YT') ? ytBtn(i.url, '\u25B6 PLAY') : null;   // YouTubeのログだけ再生ボタン
   const botRow = (c, it, sid) => {   // 一番下の行: MY PLAN と ATTEND(ED)。設定でそれぞれのカードを非表示にしているときは、ボタンも出さない
-    const bs = []; if (pOn('plan')) bs.push(myBtn(it)); if (pOn('col') && colTarget(it)) bs.push(colBtn(it)); if (sid && pAtt()) bs.push(attBtn(sid, c));
+    const bs = []; if (pOn('plan')) bs.push(myBtn(it)); if (pOn('col') && colTarget(it)) bs.push(colBtn(it)); if (sid && pAtt() && !CXL.test(String((it && it.title) || ''))) bs.push(attBtn(sid, c));   // 中止・延期の公演には、ATTENDのボタンを出さない
     if (bs.length) { const r = el('div', 'act'); bs.forEach(x => r.append(x)); c.append(r); }
     if (sid) c.classList.toggle('att', pAtt() && att.has(sid));
   };
