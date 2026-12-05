@@ -694,7 +694,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const SET = { rec: true, pt: { plan: true, col: true, song: true, live: true } };   // 設定(ブラウザに保存): レコメンドの表示 / 進捗のカードの4タブ(MY PLAN・MY COLLECTION・HEARD・ATTENDED)ごとの表示
   const saveSet = () => { try { localStorage.setItem('su_set', JSON.stringify(SET)); } catch (e) {} };
   try { const o = JSON.parse(localStorage.getItem('su_set') || '{}'); if (o.rec !== undefined) SET.rec = !!o.rec; if (o.pt && typeof o.pt === 'object') Object.keys(SET.pt).forEach(k => { if (o.pt[k] === false) SET.pt[k] = false; }); else if (o.card === false || (o.att === false && o.my === false)) Object.keys(SET.pt).forEach(k => { SET.pt[k] = false; }); } catch (e) {}
-  const pOn = k => SET.pt[k] !== false, pAny = () => Object.keys(SET.pt).some(pOn), pAtt = () => pOn('song') || pOn('live');   // タブごとの表示 / どれか1つでも表示 / ATTENDのボタン(HEARDとATTENDEDのどちらかが表示のとき)
+  const pOn = k => SET.pt[k] !== false, pAny = () => Object.keys(SET.pt).some(pOn);   // タブごとの表示 / どれか1つでも表示
   try { recName = localStorage.getItem('su_name') || ''; } catch (e) {}
   try { att = new Set(JSON.parse(localStorage.getItem('su_att') || '[]')); } catch (e) {}
   try { attS = new Set(JSON.parse(localStorage.getItem('su_att_s') || '[]')); } catch (e) {}
@@ -756,7 +756,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     if (!e) b.append(el('div', 'sub', 'SETLIST NOT FOUND'));
     else {
       b.append(el('h2', '', flat(e.title) || 'SETLIST'), (() => { const sd = el('div', 'sub'); sd.append(el('span', 'dt', fmtW(sid)), document.createTextNode(e.venue ? '  ' + e.venue : '')); return sd; })());
-      const syncs = []; if (pAtt() && !CXL.test(String(e.title || ''))) { const ar = el('div', 'act'); ar.append(attBtn(sid, null, () => syncs.forEach(f => f()))); b.append(ar); }   // ATTENDEDカードを非表示にしているときは、ポップアップのボタンも出さない
+      const syncs = []; if (pOn('live') && !CXL.test(String(e.title || ''))) { const ar = el('div', 'act'); ar.append(attBtn(sid, null, () => syncs.forEach(f => f()))); b.append(ar); }   // ATTENDEDカードを非表示にしているときは、ポップアップのボタンも出さない
       const ol = el('ol');
       (e.songs || []).filter(s => s && s.title).slice().sort((x, y) => (x.order || 0) - (y.order || 0)).forEach((s, i) => {
         const li = el('li', hs.indexOf(tkey(s.title)) >= 0 ? 'hl' : ''), w = el('div');
@@ -766,7 +766,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
         if (s.cr && s.cr.length) { const cr = el('div', 'sub'); s.cr.forEach(x => cr.append(el('span', 'cr', x[0] + ' ' + x[1]))); w.append(cr); }
         li.append(el('i', '', String(s.order || i + 1)), w);
         const f = SONGS.find(x => tkey(x.title) === tkey(s.title)); if (f && okUrl(f.o.link)) { const a = el('a', '', '\u25B6'); a.href = f.o.link; a.target = '_blank'; a.rel = 'noopener'; li.append(a); }
-        if (pAtt()) li.append(songAtt(sid, s, syncs));
+        if (pOn('song') && String(sid).slice(0, 8) <= todayKey()) li.append(songAtt(sid, s, syncs));   // 曲ごとのボタン: HEARDの設定に連動。まだ行っていない公演(今日より後)には出さない
         ol.append(li);
       });
       if (!ol.children.length) b.append(el('div', 'sub', 'セットリスト未登録'));
@@ -793,7 +793,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const saveAttS = () => { try { localStorage.setItem('su_att_s', JSON.stringify(Array.from(attS))); } catch (e) {} };
   const songAtt = (sid, s, syncs) => {   // セトリの曲ごとのATTEND
     const k = sid + '|' + tkey(s.title), b = el('button', 'btn sm'); b.type = 'button';
-    const sync = () => { const on = att.has(sid) ? !attX.has(k) : attS.has(k); b.textContent = on ? 'ATTENDED' : '+ ATTEND'; b.classList.toggle('on', on); b.disabled = false; };
+    const sync = () => { const on = att.has(sid) ? !attX.has(k) : attS.has(k); b.textContent = on ? 'HEARD' : '+ HEARD'; b.classList.toggle('on', on); b.disabled = false; };
     b.onclick = () => {   // ライブ全体をATTENDEDしていても、曲ごとに外したり、また足したりできる
       if (att.has(sid)) { if (attX.has(k)) attX.delete(k); else attX.add(k); saveAttX(); } else { if (attS.has(k)) attS.delete(k); else attS.add(k); saveAttS(); }
       heardSet = null; sync(); progUpd();
@@ -1032,9 +1032,9 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const panelBtn = (a, pn, txt, fill) => { const b = el('button', 'btn', txt); b.type = 'button'; b.onclick = () => { const on = pn.dataset.k !== '1'; pn.dataset.k = on ? '1' : ''; b.classList.toggle('on', on); if (!on) { shut(pn, 170); return; } unshut(pn); pn.innerHTML = ''; fill(); }; a.append(b); };
   const openBtn = i => (okUrl(i.url) && i.src === 'YT') ? ytBtn(i.url, '\u25B6 PLAY') : null;   // YouTubeのログだけ再生ボタン
   const botRow = (c, it, sid) => {   // 一番下の行: MY PLAN と ATTEND(ED)。設定でそれぞれのカードを非表示にしているときは、ボタンも出さない
-    const bs = []; if (pOn('plan')) bs.push(myBtn(it)); if (pOn('col') && colTarget(it)) bs.push(colBtn(it)); if (sid && pAtt() && !CXL.test(String((it && it.title) || ''))) bs.push(attBtn(sid, c));   // 中止・延期の公演には、ATTENDのボタンを出さない
+    const bs = []; if (pOn('plan')) bs.push(myBtn(it)); if (pOn('col') && colTarget(it)) bs.push(colBtn(it)); if (sid && pOn('live') && !CXL.test(String((it && it.title) || ''))) bs.push(attBtn(sid, c));   // 中止・延期の公演には、ATTENDのボタンを出さない
     if (bs.length) { const r = el('div', 'act'); bs.forEach(x => r.append(x)); c.append(r); }
-    if (sid) c.classList.toggle('att', pAtt() && att.has(sid));
+    if (sid) c.classList.toggle('att', pOn('live') && att.has(sid));
   };
   const liveActs = (c, l, it, hits, extra) => {   // ボタン: SETLIST・関連する投稿(LINKSとLIVESで共通)。MY PLAN・ATTENDは一番下
     const a = el('div', 'act'), pn = el('div', 'panel'), b = el('button', 'btn main', 'SETLIST'); pn.hidden = true; b.onclick = () => openSet(l.sid, hits);
@@ -2045,8 +2045,8 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     w.append(row('RECOMMEND', [['show', 'SHOW'], ['hide', 'HIDE']], SET.rec ? 'show' : 'hide', v => { SET.rec = v === 'show'; if (SET.rec) recApi.show(); else recApi.hide(); }, '\u753b\u9762\u53f3\u4e0b\u306e\u304a\u3059\u3059\u3081\u30dc\u30bf\u30f3\u306e\u8868\u793a'),
       ptRow('plan', 'PLAN', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6\u3068\u3001\u30ab\u30fc\u30c9\u306e PLAN \u30dc\u30bf\u30f3(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)'),
       ptRow('col', 'COLLECTION', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6\u3068\u3001\u30ab\u30fc\u30c9\u306e COLLECT \u30dc\u30bf\u30f3(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)'),
-      ptRow('song', 'HEARD', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)\u3002HEARD \u3068 ATTENDED \u306e\u4e21\u65b9\u3092\u9694\u3059\u3068\u3001ATTEND \u30dc\u30bf\u30f3\u3082\u9690\u308c\u307e\u3059'),
-      ptRow('live', 'ATTENDED', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)\u3002HEARD \u3068 ATTENDED \u306e\u4e21\u65b9\u3092\u9694\u3059\u3068\u3001ATTEND \u30dc\u30bf\u30f3\u3082\u9690\u308c\u307e\u3059'), bkBlock());
+      ptRow('song', 'HEARD', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6\u3068\u3001\u30bb\u30c3\u30c8\u30ea\u30b9\u30c8\u306e\u30dd\u30c3\u30d7\u30a2\u30c3\u30d7\u306e\u66f2\u3054\u3068\u306e + HEARD \u30dc\u30bf\u30f3(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)'),
+      ptRow('live', 'ATTENDED', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6\u3068\u3001\u30ab\u30fc\u30c9\u3084\u30dd\u30c3\u30d7\u30a2\u30c3\u30d7\u306e + ATTEND \u30dc\u30bf\u30f3(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)'), bkBlock());
     b.append(w);
   };
   (() => {
