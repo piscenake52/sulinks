@@ -613,7 +613,8 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
 
 .btn.col[hidden]{display:none}
 .bk-b{display:flex;gap:6px;flex-wrap:wrap}.bk-p{margin-top:8px}.bk-p .btn{margin:6px 6px 0 0}.bk-t{display:block;width:100%;min-height:110px;margin-top:6px;padding:8px;background:var(--face);color:var(--fg);border:1px solid var(--line);border-radius:8px;font:12px/1.4 ui-monospace,monospace;resize:vertical}.bk-e{color:var(--err)}.bk-p .seg{margin-top:8px}   /* BACKUP */
-.sub .cr{display:inline-block;margin-right:12px}.panel .pcr{margin:0 0 4px 18px}
+.sub .cr{display:inline-block;margin-right:12px}
+.panel ol.sl{margin:4px 0;padding:0;list-style:none}.panel ol.sl li{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}.panel ol.sl li i{color:var(--mut);font:11px ui-monospace,monospace;width:22px;flex:none;padding-top:2px;font-style:normal}.panel ol.sl li a{margin-left:auto;color:var(--acc);text-decoration:none;padding:0 4px}   /* 収録曲の一覧: セットリストのポップアップと同じ並び */
 .sec-b small,.secbar.res .sec-b small{opacity:1}.sec-b:not(.on) small{color:var(--soft)}.sec-b.on small{font-weight:700}   /* タブの日本語: 明るく。選んでいるタブは太字 */
 .mstrip .chip:not(.dat):not(.on){--bc:var(--card2);color:var(--dim)}   /* データのない年・月: 枠も文字も暗くして、選べるものとの差を強める */
 .card.cxl{border-style:dashed}.card.cxl .ttl{color:var(--mut)}.card.fold.open.cxl{border-color:var(--line);box-shadow:none}   /* 中止・延期の公演: 破線の枠と、控えめな文字色のタイトル */
@@ -1066,7 +1067,18 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     if (cr.length) c.append(chipRow(cr));
     const a = el('div', 'act'), pn = el('div', 'panel'); pn.hidden = true; if (i.sid) { const s = el('button', 'btn', 'SETLIST'); s.onclick = () => openSet(i.sid); a.append(s); }
     const rs = i.rel ? SONGS.filter(s => s.albums.concat(s.singles).some(n => norm(n) === norm(i.rel))) : [];   // releaseのログ: 同じ作品名の収録曲
-    if (rs.length) panelBtn(a, pn, 'SONGS ' + rs.length, () => rs.forEach(s => { const ok = okUrl(s.o.link), r = ok ? el('a', '', '\u25B6 ' + s.title) : el('div', '', s.title); if (ok) { r.href = s.o.link; r.target = '_blank'; r.rel = 'noopener'; } pn.append(r); const cr = [['作詞', s.o.lyricist], ['作曲', s.o.composer], ['編曲', s.o.arranger]].filter(x => x[1]); if (cr.length) { const d = el('div', 'sub pcr'); cr.forEach(x => d.append(el('span', 'cr', x[0] + ' ' + x[1]))); pn.append(d); } }));   // 収録曲ごとに 作詞・作曲・編曲(データにあるものだけ)
+    if (rs.length) panelBtn(a, pn, 'SONGS ' + rs.length, () => {   // 収録曲: セットリストと同じ並び(番号・曲名・作詞作曲編曲・再生リンク)
+      const ol = el('ol', 'sl');
+      rs.forEach((s, n) => {
+        const li = el('li'), w = el('div'), cr = [['作詞', s.o.lyricist], ['作曲', s.o.composer], ['編曲', s.o.arranger]].filter(x => x[1]);
+        w.append(el('div', '', s.title));
+        if (cr.length) { const d = el('div', 'sub'); cr.forEach(x => d.append(el('span', 'cr', x[0] + ' ' + x[1]))); w.append(d); }
+        li.append(el('i', '', String(n + 1)), w);
+        if (okUrl(s.o.link)) { const l = el('a', '', '\u25B6'); l.href = s.o.link; l.target = '_blank'; l.rel = 'noopener'; li.append(l); }
+        ol.append(li);
+      });
+      pn.append(ol);
+    });
     if (ob) a.append(ob);
     if (a.children.length) c.append(a, pn);
     botRow(c, i, null); return c;
