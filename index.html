@@ -613,7 +613,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
 
 .btn.col[hidden]{display:none}
 .bk-b{display:flex;gap:6px;flex-wrap:wrap}.bk-p{margin-top:8px}.bk-p .btn{margin:6px 6px 0 0}.bk-t{display:block;width:100%;min-height:110px;margin-top:6px;padding:8px;background:var(--face);color:var(--fg);border:1px solid var(--line);border-radius:8px;font:12px/1.4 ui-monospace,monospace;resize:vertical}.bk-e{color:var(--err)}.bk-p .seg{margin-top:8px}   /* BACKUP */
-.sub .cr{display:inline-block;margin-right:12px}
+.sub .cr{display:inline-block;margin-right:12px}.panel .pcr{margin:0 0 4px 18px}
 .sec-b small,.secbar.res .sec-b small{opacity:1}.sec-b:not(.on) small{color:var(--soft)}.sec-b.on small{font-weight:700}   /* タブの日本語: 明るく。選んでいるタブは太字 */
 .mstrip .chip:not(.dat):not(.on){--bc:var(--card2);color:var(--dim)}   /* データのない年・月: 枠も文字も暗くして、選べるものとの差を強める */
 .card.cxl{border-style:dashed}.card.cxl .ttl{color:var(--mut)}.card.fold.open.cxl{border-color:var(--line);box-shadow:none}   /* 中止・延期の公演: 破線の枠と、控えめな文字色のタイトル */
@@ -707,7 +707,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const lkOf = e => { const c = String(e.cat || '').toLowerCase(), k = String(e.kind || '').toLowerCase(); return (k === 'releaseevent' || k === 'release') ? 'RELEASE EVENT' : k === 'fes' ? 'FES' : c === 'event' ? 'EVENT' : c === 'tour' ? 'TOUR' : 'LIVE'; };   // cat=大分類(live/tour/event)、kind=その中の区分(releaseeventなど。何を入れるかは今後決める)
   const build = () => {
     const sid2 = new Map(data.songs.filter(o => o && o.id != null).map(o => [String(o.id), o]));   // 曲IDから曲を引く
-    data.setlist.forEach(e => (e.songs || []).forEach(s => { const f = s && s.song != null ? sid2.get(String(s.song)) : null; if (f) { s.title = f.title; if (f.original) s.original = f.original; s.cr = [['作詞', f.lyricist], ['作曲', f.composer], ['編曲', f.arranger]].filter(x => x[1]); } }));   // 作詞・作曲・編曲(曲のデータにあるものだけ)
+    data.setlist.forEach(e => (e.songs || []).forEach(s => { const f = s && s.song != null ? sid2.get(String(s.song)) : null; if (f) { s.title = f.title; if (f.original) s.original = f.original; } }));
     const vids = new Map(); data.videos.forEach(v => { if (v && v.song != null && v.song !== '') { const k = String(v.song); if (!vids.has(k)) vids.set(k, []); vids.get(k).push({ label: v.label, url: v.url, lyric: v.lyric }); } });
     const tours = new Map();
     data.setlist.forEach(e => (e.songs || []).forEach(s => { if (s && s.title) { const k = tkey(s.title); if (!tours.has(k)) tours.set(k, []); tours.get(k).push(e); } }));
@@ -729,7 +729,8 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     data.logs.forEach(o => {
       const k = [o.date, o.time, o.contents, o.title, o.url].join('_'); if (seen.has(k)) return; seen.add(k);
       const td = o.display_pc || o.title || '', title = flat(td), mem = memNames([].concat(o.groups || [], o.relations || [])), memr = memYomi([].concat(o.groups || [], o.relations || [])), yo = [].concat(o.yomi || []).map(String);
-      INFOS.push({ kind: 'info', live: LV.get(o.setlistid) || null, rel: String(o.release || ''), mem, yo, venue: (LV.get(o.setlistid) || {}).venue || '', open: String((LV.get(o.setlistid) || {}).open || ''), cats: catOf(o.contents, srcOf(o.url)), date: o.date || '', time: o.time || '', title, td, url: o.url, src: srcOf(o.url), contents: o.contents || '', sid: o.setlistid, hay: norm([title, flat(o.title), o.contents, o.date].concat(o.tags || [], o.relations || [], mem, memr, yo).join(' ')) });
+      const crN = []; if (o.release) SONGS.forEach(sg => { if (sg.albums.concat(sg.singles).some(n => norm(n) === norm(o.release))) [sg.o.lyricist, sg.o.composer, sg.o.arranger].forEach(v => { if (v) crN.push(v); }); });   // RELEASEのログ: 収録曲の作詞・作曲・編曲の名前(検索用)
+      INFOS.push({ kind: 'info', live: LV.get(o.setlistid) || null, rel: String(o.release || ''), mem, yo, venue: (LV.get(o.setlistid) || {}).venue || '', open: String((LV.get(o.setlistid) || {}).open || ''), cats: catOf(o.contents, srcOf(o.url)), date: o.date || '', time: o.time || '', title, td, url: o.url, src: srcOf(o.url), contents: o.contents || '', sid: o.setlistid, hay: norm([title, flat(o.title), o.contents, o.date].concat(o.tags || [], o.relations || [], mem, memr, yo, crN).join(' ')) });
     });
     const used = new Set(data.logs.map(o => o.setlistid).filter(Boolean)); ALL = INFOS;   // LINKSに出す項目は、すべてlogsの行(曲・ライブはSETLIST画面で見る)
     sugDirty = true; statsDirty = true; buildSl(); if (ready()) { render(); calRefresh(); }
@@ -763,7 +764,6 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
         const tr = el('div', ''); tr.append(document.createTextNode(s.title)); if (isEnc(s)) tr.append(el('span', 'tg', 'ENCORE')); if (isFirst(s)) tr.append(el('span', 'tg', '初演')); w.append(tr);
         const sub = [s.type && s.type !== 'song' && !isEnc(s) && !isFirst(s) ? s.type : '', s.original, isFirst(s) && /^初演$/.test(String(s.notes || '').trim()) ? '' : s.notes].filter(Boolean).join(' / ');
         if (sub) w.append(el('div', 'sub', sub));
-        if (s.cr && s.cr.length) { const cr = el('div', 'sub'); s.cr.forEach(x => cr.append(el('span', 'cr', x[0] + ' ' + x[1]))); w.append(cr); }
         li.append(el('i', '', String(s.order || i + 1)), w);
         const f = SONGS.find(x => tkey(x.title) === tkey(s.title)); if (f && okUrl(f.o.link)) { const a = el('a', '', '\u25B6'); a.href = f.o.link; a.target = '_blank'; a.rel = 'noopener'; li.append(a); }
         if (pOn('song') && String(sid).slice(0, 8) <= todayKey()) li.append(songAtt(sid, s, syncs));   // 曲ごとのボタン: HEARDの設定に連動。まだ行っていない公演(今日より後)には出さない
@@ -1066,7 +1066,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     if (cr.length) c.append(chipRow(cr));
     const a = el('div', 'act'), pn = el('div', 'panel'); pn.hidden = true; if (i.sid) { const s = el('button', 'btn', 'SETLIST'); s.onclick = () => openSet(i.sid); a.append(s); }
     const rs = i.rel ? SONGS.filter(s => s.albums.concat(s.singles).some(n => norm(n) === norm(i.rel))) : [];   // releaseのログ: 同じ作品名の収録曲
-    if (rs.length) panelBtn(a, pn, 'SONGS ' + rs.length, () => rs.forEach(s => { const ok = okUrl(s.o.link), r = ok ? el('a', '', '\u25B6 ' + s.title) : el('div', '', s.title); if (ok) { r.href = s.o.link; r.target = '_blank'; r.rel = 'noopener'; } pn.append(r); }));
+    if (rs.length) panelBtn(a, pn, 'SONGS ' + rs.length, () => rs.forEach(s => { const ok = okUrl(s.o.link), r = ok ? el('a', '', '\u25B6 ' + s.title) : el('div', '', s.title); if (ok) { r.href = s.o.link; r.target = '_blank'; r.rel = 'noopener'; } pn.append(r); const cr = [['作詞', s.o.lyricist], ['作曲', s.o.composer], ['編曲', s.o.arranger]].filter(x => x[1]); if (cr.length) { const d = el('div', 'sub pcr'); cr.forEach(x => d.append(el('span', 'cr', x[0] + ' ' + x[1]))); pn.append(d); } }));   // 収録曲ごとに 作詞・作曲・編曲(データにあるものだけ)
     if (ob) a.append(ob);
     if (a.children.length) c.append(a, pn);
     botRow(c, i, null); return c;
@@ -2084,7 +2084,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     SINGLES = Array.from(new Set([].concat(...SONGS.map(s => s.singles)))).sort((a, b) => a.localeCompare(b, 'ja'));
     const uniq = f => Array.from(new Set(LIVES.map(l => l[f]).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ja'));
     AREAS = uniq('area'); VENUES = uniq('venue'); TOURS = uniq('tour');
-    LIVES.forEach(l => { const e = SLMAP.get(l.sid), nmS = new Set(); ((e && e.songs) || []).forEach(s => { const f = s && SMAP.get(tkey(s.title)); if (f) f.albums.concat(f.singles, f.yo, [f.o.lyricist, f.o.composer, f.o.arranger].filter(Boolean)).forEach(x => nmS.add(x)); }); if (nmS.size) l.hay += ' ' + norm(Array.from(nmS).join(' ')); });   // 作詞・作曲・編曲の名前でも、ライブを探せる
+    LIVES.forEach(l => { const e = SLMAP.get(l.sid), nmS = new Set(); ((e && e.songs) || []).forEach(s => { const f = s && SMAP.get(tkey(s.title)); if (f) f.albums.concat(f.singles, f.yo).forEach(x => nmS.add(x)); }); if (nmS.size) l.hay += ' ' + norm(Array.from(nmS).join(' ')); });   // 作詞・作曲・編曲の名前でも、ライブを探せる
   };
   let statsDirty = false;
   const stats = () => { if (statsDirty) { statsDirty = false; buildStats(); } return PLAYED; };   // 使うときに集計
@@ -2113,7 +2113,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
       unshut(sug); return;
     }
     if (!last || /\s$/.test(v) || last[0] === '-' || last.indexOf('"') >= 0 || /^[\d.\/-]+$/.test(last)) { hideSug(); return; }
-    sugList = (tab === 'setlist' ? SUG.filter(c => ['SONG', 'LIVE', 'ALBUM', 'SINGLE', 'CREDIT'].indexOf(c.kind) >= 0) : SUG.filter(c => c.kind !== 'CREDIT')).map(c => ({ c, s: c.n.indexOf(last) >= 0 ? c.n.indexOf(last) : (c.y ? c.y.indexOf(last) : -1) })).filter(x => x.s >= 0)
+    sugList = (tab === 'setlist' ? SUG.filter(c => ['SONG', 'LIVE', 'ALBUM', 'SINGLE'].indexOf(c.kind) >= 0) : SUG).map(c => ({ c, s: c.n.indexOf(last) >= 0 ? c.n.indexOf(last) : (c.y ? c.y.indexOf(last) : -1) })).filter(x => x.s >= 0)
       .sort((a, b) => (a.s === 0 ? 0 : 1) - (b.s === 0 ? 0 : 1) || KORD[a.c.kind] - KORD[b.c.kind] || a.c.text.length - b.c.text.length)
       .slice(0, SUGMAX).map(x => x.c);
     sug.textContent = ''; sugI = -1;
