@@ -26,9 +26,9 @@ jobs:
         run: |
           # files の中身は process-queue.yml と同じにする(片方だけだと、項目が消える)
           h() { if [ -f "$1" ]; then sha1sum "$1" | cut -d' ' -f1; fi; }
-          printf '{"commit":"%s","files":{"logs":"%s","songs":"%s","setlist":"%s","videos":"%s"}}\n' \
+          printf '{"commit":"%s","files":{"logs":"%s","songs":"%s","setlist":"%s","videos":"%s","albums":"%s"}}\n' \
             "$(git rev-parse HEAD)" \
-            "$(h data/logs/logs.json)" "$(h data/songs/songs.json)" "$(h data/setlist/setlist.json)" "$(h data/videos/videos.json)" > /tmp/version.json
+            "$(h data/logs/logs.json)" "$(h data/songs/songs.json)" "$(h data/setlist/setlist.json)" "$(h data/videos/videos.json)" "$(h data/albums/albums.json)" > /tmp/version.json
           # データのハッシュが変わっていなければコミットしない(commit欄だけの変化では更新しない)
           if [ -f version.json ] && [ "$(jq -S .files version.json)" = "$(jq -S .files /tmp/version.json)" ] && jq -e '.commit | test("^[0-9a-f]{40}$")' version.json >/dev/null; then echo "no change"; exit 0; fi
           cp /tmp/version.json version.json

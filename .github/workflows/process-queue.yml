@@ -156,8 +156,8 @@ jobs:
           git add -A data
           git diff --cached --quiet || git commit -m "data: apply queue [skip ci]"
           h() { if [ -f "$1" ]; then sha1sum "$1" | cut -d' ' -f1; fi; }
-          printf '{"commit":"%s","files":{"logs":"%s","songs":"%s","setlist":"%s","videos":"%s"}}\n' \
-            "$(git rev-parse HEAD)" "$(h data/logs/logs.json)" "$(h data/songs/songs.json)" "$(h data/setlist/setlist.json)" "$(h data/videos/videos.json)" > /tmp/version.json
+          printf '{"commit":"%s","files":{"logs":"%s","songs":"%s","setlist":"%s","videos":"%s","albums":"%s"}}\n' \
+            "$(git rev-parse HEAD)" "$(h data/logs/logs.json)" "$(h data/songs/songs.json)" "$(h data/setlist/setlist.json)" "$(h data/videos/videos.json)" "$(h data/albums/albums.json)" > /tmp/version.json
           if [ ! -f version.json ] || [ "$(jq -S .files version.json)" != "$(jq -S .files /tmp/version.json)" ] || ! jq -e '.commit | test("^[0-9a-f]{40}$")' version.json >/dev/null; then
             cp /tmp/version.json version.json; git add version.json; git commit -m "chore: update version.json [skip ci]"
           fi
