@@ -614,6 +614,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
 .btn.col[hidden]{display:none}
 .bk-b{display:flex;gap:6px;flex-wrap:wrap}.bk-p{margin-top:8px}.bk-p .btn{margin:6px 6px 0 0}.bk-t{display:block;width:100%;min-height:110px;margin-top:6px;padding:8px;background:var(--face);color:var(--fg);border:1px solid var(--line);border-radius:8px;font:12px/1.4 ui-monospace,monospace;resize:vertical}.bk-e{color:var(--err)}.bk-p .seg{margin-top:8px}   /* BACKUP */
 .sub .cr{display:inline-block;margin-right:12px}
+.panel .dh{margin-top:6px;font-weight:700;color:var(--fg)}
 .panel ol.sl{margin:4px 0;padding:0;list-style:none}.panel ol.sl li{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}.panel ol.sl li i{color:var(--mut);font:11px ui-monospace,monospace;width:22px;flex:none;padding-top:2px;font-style:normal}.panel ol.sl li a{margin-left:auto;color:var(--acc);text-decoration:none;padding:0 4px}   /* 収録曲の一覧: セットリストのポップアップと同じ並び */
 .sec-b small,.secbar.res .sec-b small{opacity:1}.sec-b:not(.on) small{color:var(--soft)}.sec-b.on small{font-weight:700}   /* タブの日本語: 明るく。選んでいるタブは太字 */
 .mstrip .chip:not(.dat):not(.on){--bc:var(--card2);color:var(--dim)}   /* データのない年・月: 枠も文字も暗くして、選べるものとの差を強める */
@@ -654,10 +655,10 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
 (() => {
   // ===== データ元(gllogsと同じ方式:GitHubのJSONをコミットSHA固定のjsDelivrから取得し、IndexedDBにキャッシュ) =====
   const REPO = 'piscenake52/sulinks', BRANCH = 'main';
-  const FILES = { logs: 'data/logs/logs.json', songs: 'data/songs/songs.json', setlist: 'data/setlist/setlist.json', videos: 'data/videos/videos.json' };
+  const FILES = { logs: 'data/logs/logs.json', songs: 'data/songs/songs.json', setlist: 'data/setlist/setlist.json', videos: 'data/videos/videos.json', albums: 'data/albums/albums.json' };
   const COOLDOWN = 90 * 1000, PAGE = 40;   // COOLDOWN: 更新確認の間隔(90秒。確認は小さな version.json だけで、本体は内容が変わったときだけ取得する)
   const DEMO = REPO.indexOf('YOUR_') === 0;
-  const data = { logs: [], songs: [], setlist: [], videos: [] };
+  const data = { logs: [], songs: [], setlist: [], videos: [], albums: [] };
   if (DEMO) { /*DEMO*/ }
 
   const $ = id => document.getElementById(id);
@@ -691,7 +692,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const isEnc = s => /^(encore|アンコール|en)$/i.test(String(s.type || '').trim());
   const isFirst = s => /初演|premiere|first/i.test(String(s.type || '') + ' ' + String(s.notes || ''));
   const now = new Date();
-  let SONGS = [], LIVES = [], INFOS = [], POOL = [], ALL = [], qs = '', src = 'ALL', mode = '', cur = null, tab = 'search', year = '', slYear = '', PLAYED = new Map(), heardSet = null, att = new Set(), attS = new Set(), attX = new Set(), progUpd = () => {}, slOn = [], slAtt = false, attOpen = false, slV = { album: [], single: [], area: [], venue: [], tour: [], song: [] }, slAll = false, SMAP = new Map(), SLMAP = new Map(), ALBUMS = [], SINGLES = [], AREAS = [], VENUES = [], TOURS = [], SONGOPTS = [], recName = '', recRes = null, shown = 0, list = [], done = false, got = new Set(), recApi = {}, rendered = false, animNext = true, calRefresh = () => {};
+  let SONGS = [], ALB = new Map(), SID = new Map(), LIVES = [], INFOS = [], POOL = [], ALL = [], qs = '', src = 'ALL', mode = '', cur = null, tab = 'search', year = '', slYear = '', PLAYED = new Map(), heardSet = null, att = new Set(), attS = new Set(), attX = new Set(), progUpd = () => {}, slOn = [], slAtt = false, attOpen = false, slV = { album: [], single: [], area: [], venue: [], tour: [], song: [] }, slAll = false, SMAP = new Map(), SLMAP = new Map(), ALBUMS = [], SINGLES = [], AREAS = [], VENUES = [], TOURS = [], SONGOPTS = [], recName = '', recRes = null, shown = 0, list = [], done = false, got = new Set(), recApi = {}, rendered = false, animNext = true, calRefresh = () => {};
   const SET = { rec: true, pt: { plan: true, col: true, song: true, live: true } };   // 設定(ブラウザに保存): レコメンドの表示 / 進捗のカードの4タブ(MY PLAN・MY COLLECTION・HEARD・ATTENDED)ごとの表示
   const saveSet = () => { try { localStorage.setItem('su_set', JSON.stringify(SET)); } catch (e) {} };
   try { const o = JSON.parse(localStorage.getItem('su_set') || '{}'); if (o.rec !== undefined) SET.rec = !!o.rec; if (o.pt && typeof o.pt === 'object') Object.keys(SET.pt).forEach(k => { if (o.pt[k] === false) SET.pt[k] = false; }); else if (o.card === false || (o.att === false && o.my === false)) Object.keys(SET.pt).forEach(k => { SET.pt[k] = false; }); } catch (e) {}
@@ -703,23 +704,26 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
 
   // ===== 取り込み =====
   let late = false;   // 初回の取得が2秒以上かかったときは、届いた分だけで描く
-  const ready = () => DEMO || done || (tab === 'setlist' ? ['setlist', 'songs'] : late ? ['logs'] : ['logs', 'setlist', 'songs']).every(n => got.has(n));   // 今の画面に必要なファイルがそろったら描く(LINKSはlogs・setlist・songs。カードの会場や曲数がsetlistとsongsに依存するため、そろうまで待って1回で描く。SETLISTはsetlistとsongs。videosは届いたら差し込む)
+  const ready = () => DEMO || done || (tab === 'setlist' ? ['setlist', 'songs', 'albums'] : late ? ['logs'] : ['logs', 'setlist', 'songs', 'albums']).every(n => got.has(n));   // 今の画面に必要なファイルがそろったら描く(LINKSはlogs・setlist・songs。カードの会場や曲数がsetlistとsongsに依存するため、そろうまで待って1回で描く。SETLISTはsetlistとsongs。videosは届いたら差し込む)
   const waiting = () => { const w = !ready(); document.body.classList.toggle('ld', w); if (w) $('count').textContent = 'LOADING...'; return w; };   // 読み込み中は「LOADING...」を出して、描かない
   const lkOf = e => { const c = String(e.cat || '').toLowerCase(), k = String(e.kind || '').toLowerCase(); return (k === 'releaseevent' || k === 'release') ? 'RELEASE EVENT' : k === 'fes' ? 'FES' : c === 'event' ? 'EVENT' : c === 'tour' ? 'TOUR' : 'LIVE'; };   // cat=大分類(live/tour/event)、kind=その中の区分(releaseeventなど。何を入れるかは今後決める)
   const build = () => {
     const sid2 = new Map(data.songs.filter(o => o && o.id != null).map(o => [String(o.id), o]));   // 曲IDから曲を引く
     data.setlist.forEach(e => (e.songs || []).forEach(s => { const f = s && s.song != null ? sid2.get(String(s.song)) : null; if (f) { s.title = f.title; if (f.original) s.original = f.original; } }));
+    ALB = new Map(data.albums.filter(a => a && a.id).map(a => [a.id, a]));   // 作品IDから作品を引く
+    const SA = new Map(); data.albums.forEach(a => { if (!a || (a.type !== 'album' && a.type !== 'single' && a.type !== 'digital')) return; const ids = new Set((a.tracks || []).map(t => t.song)); (a.editions || []).forEach(e => (e.tracks || []).forEach(t => ids.add(t.song))); ids.forEach(sid => { if (!sid) return; let r = SA.get(sid); if (!r) SA.set(sid, r = { al: [], sg: [] }); (a.type === 'album' ? r.al : r.sg).push(a.name); }); });   // 曲ごとの、収録されている作品(アルバム / シングルと配信)の名前
     const vids = new Map(); data.videos.forEach(v => { if (v && v.song != null && v.song !== '') { const k = String(v.song); if (!vids.has(k)) vids.set(k, []); vids.get(k).push({ label: v.label, url: v.url, lyric: v.lyric }); } });
     const tours = new Map();
     data.setlist.forEach(e => (e.songs || []).forEach(s => { if (s && s.title) { const k = tkey(s.title); if (!tours.has(k)) tours.set(k, []); tours.get(k).push(e); } }));
     SONGS = []; POOL = [];
     data.songs.forEach(o => {
-      const kw = o.keywords || [], vs = vids.get(String(o.id)) || [], al = [].concat(o.album || []).map(String).filter(Boolean), sg = [].concat(o.single || []).map(String).filter(Boolean), yo = [].concat(o.yomi || []).map(String).filter(Boolean), ori = [o.original, o.original_title, o.original_year, o.original_work].filter(x => x != null && x !== '').map(String);
+      const kw = o.keywords || [], vs = vids.get(String(o.id)) || [], al = SA.size ? ((SA.get(o.id) || {}).al || []) : [].concat(o.album || []).map(String).filter(Boolean), sg = SA.size ? ((SA.get(o.id) || {}).sg || []) : [].concat(o.single || []).map(String).filter(Boolean), yo = [].concat(o.yomi || []).map(String).filter(Boolean), ori = [o.original, o.original_title, o.original_year, o.original_work].filter(x => x != null && x !== '').map(String);
       SONGS.push({ kind: 'song', cats: ['RELEASE'], albums: al, singles: sg, yo, ori, o, title: o.title, date: o.release || '', kw, vs, tours: (tours.get(tkey(o.title)) || []).slice().sort((a, b) => b.setlistid.localeCompare(a.setlistid)),
         hay: norm([o.title, o.release].concat(kw, vs.map(v => v.label), al, sg, yo, ori).join(' ')) });
       if (okUrl(o.link)) POOL.push({ title: o.title, url: o.link, song: o });
       vs.forEach(v => { if (okUrl(v.url)) POOL.push({ title: o.title, label: v.label, url: v.url, lyric: v.lyric, song: o }); });
     });
+    SID = new Map(SONGS.map(sg => [String(sg.o.id), sg]));   // 曲IDから曲を引く
     data.videos.forEach(v => { if (v && (v.song == null || v.song === '') && okUrl(v.url)) POOL.push({ title: v.title, url: v.url, lyric: v.lyric }); });
     const LV = new Map();   // setlistid → ライブ(会場名をログのカードにも出すため)
     LIVES = data.setlist.map(e => ({ kind: 'live', cats: ['LIVE'], ltype: String(e.cat || '').toUpperCase(), lgroup: '', ltitle: '', open: String(e.open || ''), time: String(e.setlistid || '').slice(8, 12), sid: e.setlistid, date: String(e.setlistid || '').slice(0, 8), title: flat(e.title) || 'SETLIST', td: e.title || '', venue: e.venue || '', area: e.area || '', tour: e.tour || '', lkind: lkOf(e), mem: memNames(e.member), yo: [].concat(e.yomi || []).map(String), enc: (e.songs || []).filter(s => s && isEnc(s)).map(s => s.title), fst: (e.songs || []).filter(s => s && isFirst(s)).map(s => s.title), n: (e.songs || []).length, hay: norm([flat(e.title), e.venue, e.area, e.tour, e.cat, e.kind, e.setlistid].concat(memNames(e.member), memYomi(e.member), [].concat(e.yomi || []).map(String), (e.songs || []).some(s => s && isEnc(s)) ? ['encore'] : [], (e.songs || []).some(s => s && isFirst(s)) ? ['初演'] : [], (e.songs || []).map(s => s && s.title)).join(' ')) })); LIVES.forEach(l => LV.set(l.sid, l));
@@ -730,8 +734,8 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     data.logs.forEach(o => {
       const k = [o.date, o.time, o.contents, o.title, o.url].join('_'); if (seen.has(k)) return; seen.add(k);
       const td = o.display_pc || o.title || '', title = flat(td), mem = memNames([].concat(o.groups || [], o.relations || [])), memr = memYomi([].concat(o.groups || [], o.relations || [])), yo = [].concat(o.yomi || []).map(String);
-      const crN = []; if (o.release) SONGS.forEach(sg => { if (sg.albums.concat(sg.singles).some(n => norm(n) === norm(o.release))) [sg.o.lyricist, sg.o.composer, sg.o.arranger].forEach(v => { if (v) crN.push(v); }); });   // RELEASEのログ: 収録曲の作詞・作曲・編曲の名前(検索用)
-      INFOS.push({ kind: 'info', live: LV.get(o.setlistid) || null, rel: String(o.release || ''), mem, yo, venue: (LV.get(o.setlistid) || {}).venue || '', open: String((LV.get(o.setlistid) || {}).open || ''), cats: catOf(o.contents, srcOf(o.url)), date: o.date || '', time: o.time || '', title, td, url: o.url, src: srcOf(o.url), contents: o.contents || '', sid: o.setlistid, hay: norm([title, flat(o.title), o.contents, o.date].concat(o.tags || [], o.relations || [], mem, memr, yo, crN).join(' ')) });
+      const crN = [], alb0 = o.album ? ALB.get(o.album) : null; if (alb0) { const e0 = (alb0.editions || []).find(x => x.id === o.ed); ((e0 && e0.tracks) || alb0.tracks || []).forEach(t => { const sg0 = t.song ? SID.get(String(t.song)) : null; if (sg0) [sg0.o.lyricist, sg0.o.composer, sg0.o.arranger].forEach(v => { if (v) crN.push(v); }); }); }   // RELEASEのログ: 収録曲の作詞・作曲・編曲の名前(検索用)
+      INFOS.push({ kind: 'info', live: LV.get(o.setlistid) || null, rel: String(o.release || ''), album: o.album || '', ed: o.ed || '', mem, yo, venue: (LV.get(o.setlistid) || {}).venue || '', open: String((LV.get(o.setlistid) || {}).open || ''), cats: catOf(o.contents, srcOf(o.url)), date: o.date || '', time: o.time || '', title, td, url: o.url, src: srcOf(o.url), contents: o.contents || '', sid: o.setlistid, hay: norm([title, flat(o.title), o.contents, o.date].concat(o.tags || [], o.relations || [], mem, memr, yo, crN).join(' ')) });
     });
     const used = new Set(data.logs.map(o => o.setlistid).filter(Boolean)); ALL = INFOS;   // LINKSに出す項目は、すべてlogsの行(曲・ライブはSETLIST画面で見る)
     sugDirty = true; statsDirty = true; buildSl(); if (ready()) { render(); calRefresh(); }
@@ -1059,6 +1063,32 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     liveMeta(c, l);
     const a = el('div', 'act'), b = el('button', 'btn main', 'SETLIST'); b.onclick = () => openSet(l.sid); a.append(b, myBtn(l)); c.append(a); return c;
   };
+  const yen = n => '\u00a5' + Number(n).toLocaleString('en-US');
+  const relList = (pn, alb, edn, trs) => {   // 作品の収録曲: 形態の情報(品番・値段)と 曲順(セットリストと同じ並び)
+    const info = [];
+    if (edn && edn.code) info.push(edn.code);
+    if (edn && edn.price) info.push(yen(edn.price) + (edn.price_ex ? ' (本体 ' + yen(edn.price_ex) + ')' : ''));
+    if (info.length) pn.append(el('div', 'sub', info.join(' / ')));
+    if (edn && edn.note) pn.append(el('div', 'sub', edn.note));
+    const dcs = alb.discs || [], groups = dcs.length ? dcs.map(d => ({ d, items: trs.filter(t => t.disc === d.no) })).concat([{ d: null, items: trs.filter(t => !t.disc) }]) : [{ d: null, items: trs }];
+    groups.forEach(g => {
+      if (!g.items.length) return;
+      if (g.d) pn.append(el('div', 'sub dh', 'DISC ' + g.d.no + '  ' + g.d.name));
+      const ol = el('ol', 'sl'); let k = 0;
+      g.items.forEach(t => {
+        const li = el('li'), w = el('div'), sg = t.song ? SID.get(String(t.song)) : null, ex = t.type === 'extra', tr = el('div', '');
+        if (!ex) k++;
+        tr.append(document.createTextNode(sg ? sg.title : (t.title || ''))); if (t.type === 'encore') tr.append(el('span', 'tg', 'ENCORE')); w.append(tr);
+        if (t.note) w.append(el('div', 'sub', t.note));
+        const cr = sg ? [['作詞', sg.o.lyricist], ['作曲', sg.o.composer], ['編曲', sg.o.arranger]].filter(x => x[1]) : [];
+        if (cr.length) { const d = el('div', 'sub'); cr.forEach(x => d.append(el('span', 'cr', x[0] + ' ' + x[1]))); w.append(d); }
+        li.append(el('i', '', ex ? '' : String(t.no || k)), w);
+        if (sg && okUrl(sg.o.link)) { const l = el('a', '', '\u25B6'); l.href = sg.o.link; l.target = '_blank'; l.rel = 'noopener'; li.append(l); }
+        ol.append(li);
+      });
+      pn.append(ol);
+    });
+  };
   const infoCard = (i, nd) => () => {
     const c = el('div', 'card'), lv = i.live, lab = lv ? liveLab(lv) : badgeOf(i), ob = openBtn(i);   // setlistにつながるログは、LIVESと同じ内容(setlistのデータ)で出す
     head(c, i.date, cbdg(lab, bcOf(lab), () => goLab(lab)), i.td || i.title, nd, i.url);
@@ -1066,19 +1096,8 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     const cr = []; i.mem.forEach(n => cr.push({ t: n, fn: () => qGo(n) }));
     if (cr.length) c.append(chipRow(cr));
     const a = el('div', 'act'), pn = el('div', 'panel'); pn.hidden = true; if (i.sid) { const s = el('button', 'btn', 'SETLIST'); s.onclick = () => openSet(i.sid); a.append(s); }
-    const rs = i.rel ? SONGS.filter(s => s.albums.concat(s.singles).some(n => norm(n) === norm(i.rel))) : [];   // releaseのログ: 同じ作品名の収録曲
-    if (rs.length) panelBtn(a, pn, 'SONGS ' + rs.length, () => {   // 収録曲: セットリストと同じ並び(番号・曲名・作詞作曲編曲・再生リンク)
-      const ol = el('ol', 'sl');
-      rs.forEach((s, n) => {
-        const li = el('li'), w = el('div'), cr = [['作詞', s.o.lyricist], ['作曲', s.o.composer], ['編曲', s.o.arranger]].filter(x => x[1]);
-        w.append(el('div', '', s.title));
-        if (cr.length) { const d = el('div', 'sub'); cr.forEach(x => d.append(el('span', 'cr', x[0] + ' ' + x[1]))); w.append(d); }
-        li.append(el('i', '', String(n + 1)), w);
-        if (okUrl(s.o.link)) { const l = el('a', '', '\u25B6'); l.href = s.o.link; l.target = '_blank'; l.rel = 'noopener'; li.append(l); }
-        ol.append(li);
-      });
-      pn.append(ol);
-    });
+    const alb = i.album ? ALB.get(i.album) : null, edn = alb ? (alb.editions || []).find(x => x.id === i.ed) : null, trs = alb ? ((edn && edn.tracks) || alb.tracks || []) : [], nsg = trs.filter(t => t.song && SID.get(String(t.song))).length;   // releaseのログ: 作品(albums)の収録曲。形態に専用の曲順があれば、それを使う
+    if (nsg) panelBtn(a, pn, 'SONGS ' + nsg, () => relList(pn, alb, edn, trs));
     if (ob) a.append(ob);
     if (a.children.length) c.append(a, pn);
     botRow(c, i, null); return c;
@@ -2201,10 +2220,11 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const arr = v => Array.isArray(v) ? v : (v == null || v === '' ? [] : [v]);
   // 英単語キーのJSONを、画面側の内部名に変換する
   const NORM = {
-    logs: o => ({ date: o.date, time: o.time, contents: String(o.cat || '').toUpperCase(), title: o.title, url: o.url, groups: o.members, relations: o.relations, tags: o.tags, release: o.release, yomi: o.yomi, display_pc: o.display_pc, setlistid: o.live }),
+    logs: o => ({ date: o.date, time: o.time, contents: String(o.cat || '').toUpperCase(), title: o.title, url: o.url, groups: o.members, relations: o.relations, tags: o.tags, release: o.release, yomi: o.yomi, display_pc: o.display_pc, setlistid: o.live, album: o.album, ed: o.ed }),
     setlist: e => ({ setlistid: e.id, title: e.title, venue: e.venue, area: e.area, cat: e.cat, kind: e.kind, tour: e.tour, member: e.members, open: e.open, yomi: e.yomi, songs: arr(e.songs).map(s => s && typeof s === 'object' ? { order: s.no, song: s.song, title: s.title, type: s.type, notes: s.note } : s) }),
     songs: o => { const rl = arr(o.release), og = o.original || {}; return { id: o.id, title: o.title, yomi: o.yomi, release: o.date, keywords: o.keywords, link: o.url, utanet: o.lyricsid, lyric: o.lyric, album: rl.filter(x => x && x.type === 'album').map(x => x.name), single: rl.filter(x => x && x.type === 'single').map(x => x.name), original: og.name, original_title: og.title, original_year: og.year, original_work: og.work, lyricist: o.lyricist, composer: o.composer, arranger: o.arranger }; },
-    videos: o => ({ id: o.id, title: o.title, label: o.label, url: o.url, song: o.song, lyric: o.lyric })
+    videos: o => ({ id: o.id, title: o.title, label: o.label, url: o.url, song: o.song, lyric: o.lyric }),
+    albums: o => o
   };
   const expand = (name, a) => !Array.isArray(a) ? [] : a.map(o => o && typeof o === 'object' ? NORM[name](o) : o);
   const sha1 = async s => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s)))).map(b => b.toString(16).padStart(2, '0')).join('');
