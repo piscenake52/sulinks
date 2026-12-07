@@ -34,7 +34,7 @@ jobs:
               return m.group(1).strip() if m else ''
           kind = field('kind').lower()
           raw = re.sub(r'^```[a-z]*\n|\n```$', '', field('item'))
-          assert kind in ('logs', 'songs', 'setlist', 'videos'), kind
+          assert kind in ('logs', 'songs', 'setlist', 'videos', 'albums'), kind
           item = json.loads(raw)
           assert isinstance(item, dict)
           os.makedirs(f'data/{kind}/queue', exist_ok=True)
@@ -46,18 +46,19 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, glob, os, re, shutil, hashlib, unicodedata
-          KINDS = ['logs', 'songs', 'setlist', 'videos']
-          REQ = {'logs': ['date', 'cat', 'title'], 'songs': ['title'], 'setlist': ['id', 'title'], 'videos': ['title', 'url']}
-          PFX = {'songs': 's', 'videos': 'v'}   # songs / videos の id は s00001 / v00001 の連番(取り込み側で付ける)
+          KINDS = ['logs', 'songs', 'setlist', 'videos', 'albums']
+          REQ = {'logs': ['date', 'cat', 'title'], 'songs': ['title'], 'setlist': ['id', 'title'], 'videos': ['title', 'url'], 'albums': ['name', 'type', 'date']}
+          PFX = {'songs': 's', 'videos': 'v', 'albums': 'a'}   # songs / videos / albums の id は s00001 / v00001 / a00001 の連番(取り込み側で付ける)
           def nt(s): return unicodedata.normalize('NFKC', str(s or '')).strip()
           def load(kind):
               p = f'data/{kind}/{kind}.json'
               return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else []
           D = {k: load(k) for k in KINDS}
           RES = 'data/results'   # helper が結果を確認するための、1件ごとの結果ファイル(キューと同じファイル名)
+          CREATED = []   # この1件で新しく作った曲の名前
           def result(f, kind, dst, err):
               os.makedirs(RES, exist_ok=True)
-              out = {'status': 'done' if dst == 'processed' else 'error', 'skipped': False, 'errors': [err] if err else [], 'notes': [] if dst == 'processed' else [f'moved to data/{kind}/failed/']}
+              out = {'status': 'done' if dst == 'processed' else 'error', 'skipped': False, 'errors': [err] if err else [], 'notes': ([('new songs: ' + ', '.join(CREATED))] if CREATED else []) if dst == 'processed' else [f'moved to data/{kind}/failed/']}
               json.dump(out, open(f'{RES}/' + os.path.basename(f), 'w', encoding='utf-8'), ensure_ascii=False)
           def seq(kind):
               top = 0
@@ -70,19 +71,67 @@ jobs:
               if item.get('id'): return next((i for i, o in enumerate(arr) if o.get('id') == item['id']), None)
               if kind == 'songs': return next((i for i, o in enumerate(arr) if nt(o.get('title')) == nt(item['title'])), None)
               if kind == 'videos': return next((i for i, o in enumerate(arr) if nt(o.get('url')) == nt(item['url'])), None)
+              if kind == 'albums': return next((i for i, o in enumerate(arr) if nt(o.get('name')) == nt(item['name'])), None)
               return None
           def song_rec(title):   # 曲名から songs の1件(なければ作る)
               k = nt(title)
               r = next((s for s in D['songs'] if nt(s.get('title')) == k), None)
               if r is None:
-                  r = {'id': seq('songs'), 'title': k}; D['songs'].append(r)
+                  r = {'id': seq('songs'), 'title': k}; D['songs'].append(r); CREATED.append(k)
               return r
-          def add_release(rec, rel):   # 作品名が同じなら足さない。1件ならオブジェクト、2件以上は配列
-              cur = rec.get('release'); lst = [] if not cur else (cur if isinstance(cur, list) else [cur])
-              if not any(nt(x.get('name')) == nt(rel['name']) for x in lst): lst.append(rel)
-              rec['release'] = lst[0] if len(lst) == 1 else lst
+          def resolve_album(item):   # logs の album(作品名か ID)と ed(形態の ID・品番・名前)を、albums の ID に直す
+              if item.get('album'):
+                  key = nt(item['album'])
+                  a = next((x for x in D['albums'] if x.get('id') == item['album'] or nt(x.get('name')) == key), None)
+                  assert a is not None, 'album not found: ' + str(item['album'])
+                  item['album'] = a['id']
+                  eds = a.get('editions') or []
+                  ed = nt(item.get('ed')).lower()
+                  if ed:
+                      m = [e for e in eds if nt(e.get('id')).lower() == ed or nt(e.get('code')).lower() == ed or (e.get('name') and nt(e['name']).lower() == ed)]
+                      assert len(m) == 1, 'ed not found: ' + ed
+                      item['ed'] = m[0]['id']
+                  else:
+                      assert len(eds) <= 1, 'ed required (this album has several editions)'
+                      if eds: item['ed'] = eds[0]['id']
+                      else: item.pop('ed', None)
+              else:
+                  assert not item.get('ed'), 'ed needs album'
+          def norm_album(item):   # albums の入力を整える(曲名は songs の id に直す。曲ではない収録は、題名のまま)
+              assert item.get('type') in ('album', 'single', 'digital', 'bd', 'dvd'), 'type: ' + str(item.get('type'))
+              assert re.fullmatch(r'\d{8}', str(item.get('date') or '')), 'date must be 8 digits'
+              if item.get('live'): assert any(e.get('id') == item['live'] for e in D['setlist']), 'live not found: ' + str(item['live'])
+              seen = set()
+              for e in item.get('editions') or []:
+                  assert isinstance(e, dict) and e.get('id'), 'editions: id required'
+                  assert e['id'] not in seen, 'editions: duplicate id ' + e['id']
+                  seen.add(e['id'])
+              def conv(arr):
+                  out = []
+                  for t in arr or []:
+                      n = {}
+                      if t.get('type') == 'extra':
+                          assert t.get('title'), 'tracks: extra needs title'
+                      else:
+                          sid = t.get('song') or (song_rec(t['title'])['id'] if t.get('title') else None)
+                          assert sid, 'tracks: song or title required'
+                          assert any(x.get('id') == sid for x in D['songs']), 'song not found: ' + str(sid)
+                      for k in ('no', 'song', 'title', 'type', 'note', 'disc'):
+                          if k == 'song':
+                              if t.get('type') != 'extra': n['song'] = sid
+                          elif k == 'title':
+                              if t.get('type') == 'extra': n['title'] = t['title']
+                          elif t.get(k) not in (None, ''): n[k] = t[k]
+                      out.append(n)
+                  return out
+                  
+              if 'tracks' in item: item['tracks'] = conv(item['tracks'])
+              for e in item.get('editions') or []:
+                  if 'tracks' in e: e['tracks'] = conv(e['tracks'])
           def fan_out(item):   # logs の入力から、setlist / songs / videos も登録する
-              live, rel, vid = item.pop('_live', None), item.pop('_release', None), item.pop('_video', None)
+              live, vid = item.pop('_live', None), item.pop('_video', None)
+              item.pop('_release', None)   # 古い helper から来た _release は、使わない(作品と収録曲は albums で持つ)
+              resolve_album(item)
               if live:
                   sid = item.get('live') or ((item['date'] + item['time']) if re.fullmatch(r'\d{8}', item['date']) and re.fullmatch(r'\d{4}', item.get('time') or '') else '')
                   assert re.fullmatch(r'\d{12}', sid)
@@ -94,13 +143,6 @@ jobs:
                   if cur is not None: cur.update(new)
                   else: D['setlist'].append(new)
                   item['live'] = sid
-              if rel:
-                  assert rel.get('name') and rel.get('type') in ('album', 'single')
-                  item['release'] = rel['name']   # 作品名をログにも残す(カードから収録曲を引くため)
-                  for ti in rel.get('songs') or []:
-                      r = song_rec(ti)
-                      if item['date'] and not r.get('date'): r['date'] = item['date']
-                      add_release(r, {'name': rel['name'], 'type': rel['type']})
               if vid:
                   assert item.get('url')
                   rec = {'title': item['title'], 'url': item['url']}
@@ -110,12 +152,13 @@ jobs:
                   if i is not None: D['videos'][i].update(rec)
                   else: D['videos'].append({'id': seq('videos'), **rec})
           changed = False
-          for kind in KINDS:
+          for kind in ['albums', 'logs', 'songs', 'setlist', 'videos']:   # albums を先に処理する(同じ回に送った logs が、作品を参照できるように)
               for f in sorted(glob.glob(f'data/{kind}/queue/*.json')):
-                  err = None
+                  err = None; CREATED.clear()
                   try:
                       item = json.load(open(f, encoding='utf-8'))['item']
                       assert isinstance(item, dict) and all(item.get(r) for r in REQ[kind] if r != 'id' or kind == 'setlist')
+                      if kind == 'albums': norm_album(item)
                       if kind == 'logs':
                           if not item.get('id'):
                               item['id'] = 'L' + hashlib.sha1('|'.join(str(item.get(k) or '') for k in ('date', 'time', 'cat', 'title', 'url')).encode('utf-8')).hexdigest()[:10]
