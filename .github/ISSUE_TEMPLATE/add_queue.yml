@@ -6,7 +6,7 @@ body:
     id: kind
     attributes:
       label: "kind"
-      description: "logs / songs / setlist / videos"
+      description: "logs / songs / setlist / videos / albums"
     validations:
       required: true
 
