@@ -189,7 +189,6 @@ body.tab-setlist #modes{display:none}
 .my-c{flex:none;align-self:flex-start;margin-top:1px;width:16px;height:16px;padding:0;border:1.5px solid var(--mut);border-radius:4px;background:none;color:var(--card);font:700 11px/1 ui-monospace,monospace;cursor:pointer}   /* 完了にするチェックボックス */
 .my-c.on{background:var(--main);border-color:var(--main)}
 .my-r.od .att-r,.my-r.od .att-r *{color:var(--acc)}   /* 期限切れの未完了: アクセント色 */
-.my-r.dn .t{text-decoration:line-through}
 .prog-r .ps{font-size:10px;font-weight:400;letter-spacing:.06em;color:var(--mut)}
 .prog-r .ps.od{color:var(--acc)}
 .prog-b i{display:block;height:100%;border-radius:99px;background:var(--grad);transition:width .4s}
@@ -460,8 +459,8 @@ body.noanim .secbar.zm .sec-b .sec-l{animation:none}
 .tour-h .mon-n{display:block;line-height:1}
 .tour-h .mon-y{display:block;font-size:12px;line-height:1;margin-top:2px;letter-spacing:.04em}   /* BEFORE・AFTERの年月の小見出し: 月名をAntonで上に、年を下に小さく。左にそろえる */
 .tour-g.tclosed .tour-h .tn{transform:none}
-.tour-h .chv{opacity:.75;transform:rotate(225deg)}
-.tour-g.tclosed .tour-h .chv{transform:rotate(45deg)}
+.tour-h .chv{opacity:.75;transform:rotate(45deg)}
+.tour-g.tup .tour-h .chv{transform:rotate(225deg)}   /* 矢印は、次に押したときの動きを示す: もう一段階開くなら下向き(∨)、閉じていくなら上向き(∧) */
 .tour-h:hover{filter:brightness(1.2)}.tour-h:active{filter:brightness(1.3)}
 .tour-w{display:grid;grid-template-rows:1fr;transition:grid-template-rows .28s cubic-bezier(.2,.9,.25,1)}
 .tour-i{position:relative;overflow:hidden;min-height:0;padding:8px 0 2px 24px;margin-left:-24px;transition:opacity .2s}
@@ -801,7 +800,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     const sync = () => { const on = att.has(sid) ? !attX.has(k) : attS.has(k); b.textContent = on ? 'HEARD' : '+ HEARD'; b.classList.toggle('on', on); b.disabled = false; };
     b.onclick = () => {   // ライブ全体をATTENDEDしていても、曲ごとに外したり、また足したりできる
       if (att.has(sid)) { if (attX.has(k)) attX.delete(k); else attX.add(k); saveAttX(); } else { if (attS.has(k)) attS.delete(k); else attS.add(k); saveAttS(); }
-      heardSet = null; sync(); progUpd();
+      heardSet = null; sync(); progUpd(); refreshMarks();
     };
     sync(); syncs.push(sync); return b;
   };
@@ -815,10 +814,10 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const refreshAttBtns = sid => { attBtns = attBtns.filter(x => x.b.isConnected); attBtns.forEach(x => { if (x.sid === sid) x.sync(); }); };
   const attBtn = (sid, card, cb) => {
     const lab = () => att.has(sid) ? 'ATTENDED' : '+ ATTEND';
-    const b = el('button', 'btn'), sync = () => { b.textContent = lab(); b.classList.toggle('on', att.has(sid)); if (card) card.classList.toggle('att', att.has(sid)); };
+    const b = el('button', 'btn'), sync = () => { b.textContent = lab(); b.classList.toggle('on', att.has(sid)); if (card) markSync(card); };
     b.type = 'button'; sync(); attBtns.push({ sid, b, sync });
     b.onclick = () => { if (att.has(sid)) att.delete(sid); else att.add(sid); const xs = Array.from(attX).filter(x => x.indexOf(sid + '|') === 0); if (xs.length) { xs.forEach(x => attX.delete(x)); saveAttX(); }   // ライブ全体の切り替えで、曲ごとに外した記録はリセット
-      saveAtt(); heardSet = null; sync(); progUpd(); if (cb) cb(); };
+      saveAtt(); heardSet = null; sync(); progUpd(); refreshMarks(); if (cb) cb(); };
     return b;
   };
   const animOK = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;   // ページ全体のnoanim(再描画時に付く)には従わない。カード内の操作の動きは、操作のたびに見せる
@@ -830,7 +829,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     att.delete(sid);
     Array.from(attX).forEach(x => { if (x.indexOf(sid + '|') === 0) attX.delete(x); });
     Array.from(attS).forEach(x => { if (x.indexOf(sid + '|') === 0) attS.delete(x); });
-    saveAtt(); saveAttX(); saveAttS(); heardSet = null; refreshAttBtns(sid); progUpd();
+    saveAtt(); saveAttX(); saveAttS(); heardSet = null; refreshAttBtns(sid); progUpd(); refreshMarks();
   };
   let attOpenK = '';   // ATTENDEDカードで開いている行('song' / 'live' / '')
 
@@ -845,7 +844,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const unHear = k => {   // ✕: その曲を、どのライブでも聴いていないことにする(ライブ全体のATTENDEDは残す)
     att.forEach(sid => { const e = SLMAP.get(sid); ((e && e.songs) || []).forEach(s => { if (s && s.title && tkey(s.title) === k) attX.add(sid + '|' + k); }); });
     Array.from(attS).forEach(x => { if (x.slice(x.indexOf('|') + 1) === k) attS.delete(x); });
-    saveAttX(); saveAttS(); heardSet = null; progUpd();
+    saveAttX(); saveAttS(); heardSet = null; progUpd(); refreshMarks();
   };
   const progTab = (nm, cn, sel) => {   // 見出しのタブ: 名前と、小さい数字。選んでいるタブは、閉じていても色と下線で分かる
     const b = el('button', 'pt' + (sel ? ' sel' : '')); b.type = 'button'; b.append(el('span', 'pn', nm), el('span', 'pc', cn)); return b;
@@ -975,7 +974,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     fill(); progUpd = fill; return box;
   };
   const refreshMy = () => {   // ボタンの表示と、カードの中身を作り直す
-    document.querySelectorAll('.btn.my, .btn.col').forEach(b => b._sync && b._sync());
+    document.querySelectorAll('.btn.my, .btn.col').forEach(b => b._sync && b._sync()); refreshMarks();
     progUpd();
   };
   const stat = (k, v) => { const sp = el('span'); sp.append(el('b', '', k), document.createTextNode(String(v))); return sp; };
@@ -1036,10 +1035,16 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const mapUrl = l => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([l.venue, l.area].filter(Boolean).join(' '));
   const panelBtn = (a, pn, txt, fill) => { const b = el('button', 'btn', txt); b.type = 'button'; b.onclick = () => { const on = pn.dataset.k !== '1'; pn.dataset.k = on ? '1' : ''; b.classList.toggle('on', on); if (!on) { shut(pn, 170); return; } unshut(pn); pn.innerHTML = ''; fill(); }; a.append(b); };
   const openBtn = i => (okUrl(i.url) && i.src === 'YT') ? ytBtn(i.url, '\u25B6 PLAY') : null;   // YouTubeのログだけ再生ボタン
+  const markSync = c => {   // カードの左端をアクセント色にする: PLANNED・COLLECTED・ATTENDED のどれか または そのライブの曲に HEARD がある
+    const m = c._mk; if (!m) return;
+    const on = (pOn('plan') && myHas(m.k)) || (pOn('col') && colHas(m.k)) || (m.sid && ((pOn('live') && att.has(m.sid)) || (pOn('song') && Array.from(attS).some(x => x.indexOf(m.sid + '|') === 0))));
+    c.classList.toggle('att', !!on);
+  };
+  const refreshMarks = () => document.querySelectorAll('.card').forEach(markSync);
   const botRow = (c, it, sid) => {   // 一番下の行: MY PLAN と ATTEND(ED)。設定でそれぞれのカードを非表示にしているときは、ボタンも出さない
     const bs = []; if (pOn('plan')) bs.push(myBtn(it)); if (pOn('col') && colTarget(it)) bs.push(colBtn(it)); if (sid && pOn('live') && !CXL.test(String((it && it.title) || ''))) bs.push(attBtn(sid, c));   // 中止・延期の公演には、ATTENDのボタンを出さない
     if (bs.length) { const r = el('div', 'act'); bs.forEach(x => r.append(x)); c.append(r); }
-    if (sid) c.classList.toggle('att', pOn('live') && att.has(sid));
+    if (sid) c._mk = { k: myKeyOf(it), sid }; markSync(c);
   };
   const liveActs = (c, l, it, hits, extra) => {   // ボタン: SETLIST・関連する投稿(LINKSとLIVESで共通)。MY PLAN・ATTENDは一番下
     const a = el('div', 'act'), pn = el('div', 'panel'), b = el('button', 'btn main', 'SETLIST'); pn.hidden = true; b.onclick = () => openSet(l.sid, hits);
@@ -1231,7 +1236,14 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     else setAll(true);
     syncHero();
   };
-  const syncHero = () => { document.querySelectorAll('.hero-h').forEach(h => { const ts = h.parentNode.querySelectorAll('.tour-g'), gs = h.parentNode.querySelectorAll(ts.length ? '.agenda > .day-g' : '.day-g'); h.classList.toggle('flat', h.classList.contains('hid') || h.classList.contains('hidd') || (ts.length || gs.length) > 0 && Array.from(ts).every(t => t.classList.contains('tclosed')) && Array.from(gs).every(g => g.classList.contains('closed'))); }); };   // 見出しの帯がまっすぐになるのは、日付の帯だけが並ぶ画面では全部閉じたとき。タイトル枠のある画面では、全部の枠がタイトルだけになったとき
+  const tourUp = t => {   // ツアー名と年月の小見出し: 次に押すと閉じていく状態か(日付とカードが全部開いている または 日付がすべて閉じている) 最初の自動の開閉の間は 下向きのまま
+    if (t.classList.contains('tclosed')) return false;
+    const gs = Array.from(t.querySelectorAll('.day-g'));
+    if (!gs.length || !(t._user || gs.some(g => g._user))) return false;
+    if (gs.every(g => g.classList.contains('closed'))) return true;
+    return gs.every(g => !g.classList.contains('closed') && Array.from(g.querySelectorAll('.card.fold')).every(c => c.classList.contains('open')));
+  };
+  const syncHero = () => { document.querySelectorAll('.tour-g').forEach(t => t.classList.toggle('tup', tourUp(t))); document.querySelectorAll('.hero-h').forEach(h => { const ts = h.parentNode.querySelectorAll('.tour-g'), gs = h.parentNode.querySelectorAll(ts.length ? '.agenda > .day-g' : '.day-g'); h.classList.toggle('flat', h.classList.contains('hid') || h.classList.contains('hidd') || (ts.length || gs.length) > 0 && Array.from(ts).every(t => t.classList.contains('tclosed')) && Array.from(gs).every(g => g.classList.contains('closed'))); }); };   // 見出しの帯がまっすぐになるのは、日付の帯だけが並ぶ画面では全部閉じたとき。タイトル枠のある画面では、全部の枠がタイトルだけになったとき
   let heroQ = 0; new MutationObserver(() => { if (heroQ) return; heroQ = requestAnimationFrame(() => { heroQ = 0; syncHero(); }); }).observe($('view'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });   // 日付の帯の開閉に合わせて、見出しの帯の形を切り替える
   const headBtn = (h, getGroups) => { h.setAttribute('role', 'button'); h.tabIndex = 0; const go = () => { foldAll(h, getGroups); h.classList.remove('fl'); void h.offsetWidth; h.classList.add('fl'); setTimeout(() => h.classList.remove('fl'), 400); }; h.onclick = e => { if (e.target.closest('.prog')) return; go(); }; h.onkeydown = e => { if (e.target.closest('.prog')) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; };
   const foldCard = c => {
