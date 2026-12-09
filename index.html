@@ -611,6 +611,7 @@ html::-webkit-scrollbar-thumb{background:var(--card2);border-radius:4px}
 html::-webkit-scrollbar-thumb:hover{background:var(--line)}
 
 .btn.col[hidden]{display:none}
+.prog-c .ps .od{color:var(--acc)}
 .bk-b{display:flex;gap:6px;flex-wrap:wrap}.bk-p{margin-top:8px}.bk-p .btn{margin:6px 6px 0 0}.bk-t{display:block;width:100%;min-height:110px;margin-top:6px;padding:8px;background:var(--face);color:var(--fg);border:1px solid var(--line);border-radius:8px;font:12px/1.4 ui-monospace,monospace;resize:vertical}.bk-e{color:var(--err)}.bk-p .seg{margin-top:8px}   /* BACKUP */
 .sub .cr{display:inline-block;margin-right:12px}
 .panel .dh{margin-top:6px;font-weight:700;color:var(--fg)}
@@ -861,40 +862,50 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
       sel.bar.querySelectorAll('i').forEach(i => { const w = i.style.width; i.style.width = '0'; requestAnimationFrame(() => requestAnimationFrame(() => { i.style.width = w; })); });
     }
   };
+  const swState = (key, vals, dflt) => { try { const v = localStorage.getItem(key); return vals.indexOf(v) >= 0 ? v : dflt; } catch (e) { return dflt; } };
+  const swSave = (key, v) => { try { localStorage.setItem(key, v); } catch (e) {} };
+  let planSw = swState('su_plan_sw', ['todo', 'od', 'dn'], 'todo'), colSw = swState('su_col_sw', ['have', 'not'], 'have'), liveSw = swState('su_live_sw', ['went', 'not'], 'went');   // 各タブの一覧の切り替え(端末に保存)
+  const swRow = (opts, cur, onPick) => {   // 一覧の上の切り替え(言葉と件数)。選んでいるものは強調
+    const sw = el('div', 'prog-h');
+    opts.forEach(([md, txt], ix) => { if (ix) sw.append(document.createTextNode(' / ')); const b = el('button', 'sw' + (cur === md ? ' on' : ''), txt); b.type = 'button'; b.onclick = () => { if (cur !== md) onPick(md); }; sw.append(b); });
+    return sw;
+  };
   let prevRows = null, lastS = 0, lastL = 0, lastKey = '';   // 聴いた曲・行ったライブの前回の表示(動きの判定用)。カードを作り直しても引き継ぐ
   const capOf = (t, pk) => { const c = el('div', 'prog-c'); c.append(el('span', 'ps' + (pk ? ' pk' : ''), t)); return c; };
   const attItems = () => {   // HEARD と ATTENDED の、バー・説明文・一覧
-    {
-      const h = getHeard(); let n = 0; stats().forEach((v, k) => { if (h.has(k)) n++; });
-      const td = todayKey(), cxs = new Set(LIVES.filter(l => CXL.test(String(l.title || ''))).map(l => l.sid)), pastAll = LIVES.filter(l => l.date && l.date <= td && !cxs.has(l.sid)).length, pastAtt = Array.from(att).filter(sid => String(sid).slice(0, 8) <= td && !cxs.has(sid)).length;   // LIVES: 今日までのライブのうち行った数 / 全体(中止・延期の公演は、どちらにも数えない)
-      const tot = stats().size, pcS = tot ? Math.round(n * 100 / tot) : 0, pcL = pastAll ? Math.round(pastAtt * 100 / pastAll) : 0, first = prevRows === null, key = n + '|' + att.size;
-      const diS = el('div'), diL = el('div'), hl = heardList();
-      const part = l => Array.from(attS).filter(x => x.indexOf(l.sid + '|') === 0).length, rows = LIVES.filter(l => att.has(l.sid) || part(l)).sort(byDateDesc);
-      {   // 曲の一覧
-        const hs = getHeard(), rest = []; stats().forEach((v, k) => { if (!hs.has(k)) rest.push(k); });   // まだ聴いていない曲: 今日までに演奏されたのに、記録がない曲
-        const sw = el('div', 'prog-h');
-        [['heard', '聴いた曲 ' + hl.length], ['rest', 'まだ聴いていない曲 ' + rest.length]].forEach(([md, txt], ix) => { if (ix) sw.append(document.createTextNode(' / ')); const b = el('button', 'sw' + (attSong === md ? ' on' : ''), txt); b.type = 'button'; b.onclick = () => { if (attSong === md) return; attSong = md; try { localStorage.setItem('su_att_song', md); } catch (e) {} progUpd(); }; sw.append(b); });
-        diS.append(sw);
-        if (attSong === 'rest') {
-          if (!rest.length) diS.append(el('div', 'prog-h', 'まだ聴いていない曲はありません'));
+    const h = getHeard(); let n = 0; stats().forEach((v, k) => { if (h.has(k)) n++; });
+    const td = todayKey(), cxs = new Set(LIVES.filter(l => CXL.test(String(l.title || ''))).map(l => l.sid)), pastAll = LIVES.filter(l => l.date && l.date <= td && !cxs.has(l.sid)).length, pastAtt = Array.from(att).filter(sid => String(sid).slice(0, 8) <= td && !cxs.has(sid)).length;   // 今日までのライブのうち行った数 / 全体(中止・延期の公演は、どちらにも数えない)
+    const tot = stats().size, pcS = tot ? Math.round(n * 100 / tot) : 0, pcL = pastAll ? Math.round(pastAtt * 100 / pastAll) : 0, first = prevRows === null, key = n + '|' + att.size;
+    const diS = el('div'), diL = el('div'), hl = heardList();
+    const part = l => Array.from(attS).filter(x => x.indexOf(l.sid + '|') === 0).length, rows = LIVES.filter(l => att.has(l.sid)).sort(byDateDesc), notRows = LIVES.filter(l => l.date && l.date <= td && !cxs.has(l.sid) && !att.has(l.sid)).sort(byDateDesc);
+    {   // 曲の一覧: 聴いた / 聴いていない
+      const hs = getHeard(), rest = []; stats().forEach((v, k) => { if (!hs.has(k)) rest.push(k); });   // 聴いていない曲: 今日までに演奏されたのに、記録がない曲
+      diS.append(swRow([['heard', '聴いた ' + hl.length], ['rest', '聴いていない ' + rest.length]], attSong, md => { attSong = md; swSave('su_att_song', md); progUpd(); }));
+      if (attSong === 'rest') {
+        if (!rest.length) diS.append(el('div', 'prog-h', '聴いていない曲はありません'));
           rest.map(k => ({ k, title: titleOfKey(k) })).sort((a, b) => String(a.title).localeCompare(String(b.title), 'ja')).forEach(r => { const ds = (PLAYED.get(r.k) || []).slice().sort(), b = el('button', 'att-r'); b.type = 'button'; b.append(el('span', 'dt', ds.length + ' LIVES  LAST ' + fmt(ds[ds.length - 1] || '')), el('span', 't', r.title)); b.onclick = () => qGo(r.title); diS.append(b); });
-        } else {
-          if (!hl.length) diS.append(el('div', 'prog-h', 'ライブカードの ATTEND を押すと 聴いた曲が記録されます'));
+      } else {
+        if (!hl.length) diS.append(el('div', 'prog-h', 'ライブカードの ATTEND を押すと 聴いた曲が記録されます'));
           hl.forEach(r => { const w = el('div', 'my-r'), b = el('button', 'att-r'); b.type = 'button'; b.append(el('span', 'dt', r.sids.size + ' LIVES'), el('span', 't', r.title)); b.onclick = () => qGo(r.title); const c = el('button', 'my-x', '\u2715'); c.type = 'button'; c.setAttribute('aria-label', '聴いた曲から外す'); c.onclick = () => outThen(w, 'out', 200, () => unHear(r.k)); w.append(b, c); diS.append(w); });
-        }
       }
-      {   // ライブの一覧
-        if (!rows.length) diL.append(el('div', 'prog-h', 'ライブカードの ATTEND を押すと 聴いた曲が記録されます'));
+    }
+    {   // ライブの一覧: 行った / 行っていない
+      diL.append(swRow([['went', '行った ' + rows.length], ['not', '行っていない ' + notRows.length]], liveSw, md => { liveSw = md; swSave('su_live_sw', md); progUpd(); }));
+      if (liveSw === 'not') {
+        if (!notRows.length) diL.append(el('div', 'prog-h', '行っていないライブはありません'));
+        notRows.forEach(l => { const b = el('button', 'att-r'); b.type = 'button'; b.append(el('span', 'dt', fmtW(l.date)), el('span', 't', l.title)); if (part(l)) b.append(el('span', 'y', '(' + part(l) + ' SONGS)')); b.onclick = () => openSet(l.sid); diL.append(b); });
+      } else {
+        if (!rows.length) diL.append(el('div', 'prog-h', 'ライブカードの ATTEND を押すと 行ったライブが記録されます'));
         rows.forEach(l => { const w = el('div', 'my-r'), b = el('button', 'att-r'); b.type = 'button'; if (!first && !prevRows.has(l.sid)) b.classList.add('in'); b.append(el('span', 'dt', fmtW(l.date)), el('span', 't', l.title)); if (!att.has(l.sid)) b.append(el('span', 'y', '(' + part(l) + ' SONGS)')); b.onclick = () => openSet(l.sid); const c = el('button', 'my-x', '\u2715'); c.type = 'button'; c.setAttribute('aria-label', 'ATTENDから外す'); c.onclick = () => outThen(w, 'out', 200, () => unAtt(l.sid)); w.append(b, c); diL.append(w); });
       }
-      prevRows = new Set(rows.map(l => l.sid));
-      const dS = el('div', 'prog-d'), dL = el('div', 'prog-d'); dS.append(diS); dL.append(diL);
-      const mkBar = (cls, pcv, lastv, setLast) => { const b = el('div', 'prog-b'), i = el('i', cls); i.style.width = (first ? pcv : lastv) + '%'; b.append(i); if (!first && lastv !== pcv) requestAnimationFrame(() => requestAnimationFrame(() => { i.style.width = pcv + '%'; })); return b; };
-      const barS = mkBar('', pcS, lastS), barL = mkBar('lv', pcL, lastL);   // 曲(これまでの色)・ライブ(サブカラー)のバー。表示するのは、選んでいる側の1本
-      const pkC = !first && key !== lastKey, capS = capOf('聴いた曲 ' + n + ' / ' + tot + ' (' + pcS + '%)', pkC), capL = capOf('行ったライブ ' + pastAtt + ' / ' + pastAll + ' (' + pcL + '%)', pkC);
-      lastS = pcS; lastL = pcL; lastKey = key;
-      return [{ key: 'song', name: 'HEARD', bar: barS, cap: capS, dw: dS }, { key: 'live', name: 'ATTENDED', bar: barL, cap: capL, dw: dL }];
     }
+    prevRows = new Set(rows.map(l => l.sid));
+    const dS = el('div', 'prog-d'), dL = el('div', 'prog-d'); dS.append(diS); dL.append(diL);
+    const mkBar = (cls, pcv, lastv, setLast) => { const b = el('div', 'prog-b'), i = el('i', cls); i.style.width = (first ? pcv : lastv) + '%'; b.append(i); if (!first && lastv !== pcv) requestAnimationFrame(() => requestAnimationFrame(() => { i.style.width = pcv + '%'; })); return b; };
+    const barS = mkBar('', pcS, lastS), barL = mkBar('lv', pcL, lastL);   // 曲(これまでの色)・ライブ(サブカラー)のバー。表示するのは、選んでいる側の1本
+    const pkC = !first && key !== lastKey, capS = capOf('聴いた ' + n + ' / 聴いていない ' + Math.max(0, tot - n) + ' (' + pcS + '%)', pkC), capL = capOf('行った ' + pastAtt + ' / 行っていない ' + Math.max(0, pastAll - pastAtt) + ' (' + pcL + '%)', pkC);
+    lastS = pcS; lastL = pcL; lastKey = key;
+    return [{ key: 'song', name: 'HEARD', bar: barS, cap: capS, dw: dS }, { key: 'live', name: 'ATTENDED', bar: barL, cap: capL, dw: dL }];
   };
   // ===== MY PLAN: 自分だけの予定(カードの「＋ MY PLAN」で追加)。ブラウザ内に保存。日付が過ぎた予定は「済み」として残し、ボタンで一覧に出す =====
   const MYKEY = 'su_my'; let MY = [], myOpen = false, myOpenK = '', myDone = false, myNewK = '', myPulse = false, myDoneIn = false, myBusy = false;
@@ -927,36 +938,48 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     if (!h) { if (String(x.k).indexOf('live|') === 0) h = String(x.k).slice(13, 17); else { const v = INFOS.find(i => myKeyOf(i) === x.k); h = v ? String(v.time || '') : ''; } }
     return /^\d{4}$/.test(h) && h !== '0000' ? h.slice(0, 2) + ':' + h.slice(2) : '';
   };
-  const myItems = () => {   // MY PLAN と MY COLLECTION の、バー・説明文・一覧
-    const t = todayKey(), cmp = (a, b) => myEnd(a.d).localeCompare(myEnd(b.d)), todo = MY.filter(x => !x.c).sort(cmp), up = todo.filter(x => myEnd(x.d) >= t), od = todo.filter(x => myEnd(x.d) < t), dn = MY.filter(x => x.c).sort((a, b) => cmp(b, a));   // 完了(チェック)したものだけが「完了済」。日付が過ぎても完了していないものは未完了のまま(赤字)
+  const myItems = () => {   // PLAN と COLLECTION の、バー・説明文・一覧
+    const t = todayKey(), cmp = (a, b) => myEnd(a.d).localeCompare(myEnd(b.d)), todo = MY.filter(x => !x.c).sort(cmp), up = todo.filter(x => myEnd(x.d) >= t), od = todo.filter(x => myEnd(x.d) < t), dn = MY.filter(x => x.c).sort((a, b) => cmp(b, a));   // 完了(チェック)したものだけが「完了済み」。日付が過ぎても完了していないものは「期限切れ」
     const nx = up[0]; let nt = '予定なし';
     if (nx) { const d = nx.d || '', n = d.length === 8 ? Math.round((dayOf(d) - dayOf(t)) / 864e5) : null; nt = '次 ' + (d.length >= 8 ? fmtW(d).slice(5) : myDate(d)) + (n === null ? '' : n === 0 ? ' 本日' : ' あと' + n + '日'); }
-    const colAll = INFOS.filter(colTarget), colTot = colAll.length, colN = colAll.filter(i => colHas(myKeyOf(i))).length;   // COLLECTION: 手元に残る対象の総数と、追加した数
-
+    const colAll = INFOS.filter(colTarget), colTot = colAll.length, colN = colAll.filter(i => colHas(myKeyOf(i))).length, colNot = colAll.filter(i => !colHas(myKeyOf(i))).sort((a, b) => String(b.date).localeCompare(String(a.date)));   // COLLECTION: 手元に残る対象の総数と、持っている数・持っていないもの
     const diC = el('div'), diP = el('div');
     const row = (x, dim) => { const late = !dim && myEnd(x.d) < t, w = el('div', 'my-r' + (dim ? ' dn' : '') + (late ? ' od' : '')), b = el('button', 'att-r'), ck = el('button', 'my-c' + (x.c ? ' on' : ''), x.c ? '\u2713' : ''); ck.type = 'button'; ck.setAttribute('aria-label', x.c ? '未完了に戻す' : '完了にする'); ck.onclick = () => { if (myBusy) return; const m = MY.find(y => y.k === x.k); if (!m) return; const fin = () => { myBusy = false; m.c = !m.c; saveMy(); myPulse = true; refreshMy(); }; if (!animOK()) { fin(); return; } myBusy = true; ck.classList.add('pk'); setTimeout(() => outThen(w, 'out', 200, fin), 130); }; b.type = 'button'; b.append(el('span', 'dt', myDate(x.d || '') + (myTimeOf(x) ? '  ' + myTimeOf(x) : '')), el('span', 't', x.t || '')); b.onclick = () => qGo(x.t || ''); const c = el('button', 'my-x', '\u2715'); c.type = 'button'; c.setAttribute('aria-label', 'PLANから外す'); c.onclick = () => { if (myBusy) return; myBusy = true; outThen(w, 'out', 200, () => { myBusy = false; const i = MY.findIndex(y => y.k === x.k); if (i >= 0) MY.splice(i, 1); saveMy(); myPulse = true; refreshMy(); }); }; w.append(ck, b, c); if (x.k === myNewK || (dim && myDoneIn)) w.classList.add('in'); return w; };
-    {   // MY COLLECTION: 手元に残るもの(日付の新しい順)。✕で外す
-      const cl = COL.slice().sort((a, b) => String(b.d).localeCompare(String(a.d)));
-      if (!cl.length) diC.append(el('div', 'prog-h', 'コレクションはまだありません / カードの COLLECT ボタンで追加できます'));
+    {   // COLLECTION: 持ってる / 持っていない
+      diC.append(swRow([['have', '持ってる ' + COL.length], ['not', '持っていない ' + colNot.length]], colSw, md => { colSw = md; swSave('su_col_sw', md); refreshMy(); }));
+      if (colSw === 'not') {
+        if (!colNot.length) diC.append(el('div', 'prog-h', colTot ? '持っていないものはありません' : '対象のものはまだありません'));
+        colNot.forEach(i => { const w = el('div', 'my-r'), b = el('button', 'att-r'); b.type = 'button'; b.append(el('span', 'dt', myDate(i.date || '') + (/^\d{4}$/.test(i.time || '') && i.time !== '0000' ? '  ' + i.time.slice(0, 2) + ':' + i.time.slice(2) : '')), el('span', 't', i.title || '')); b.onclick = () => qGo(i.title || ''); w.append(b); diC.append(w); });
+      } else {
+        const cl = COL.slice().sort((a, b) => String(b.d).localeCompare(String(a.d)));
+        if (!cl.length) diC.append(el('div', 'prog-h', 'コレクションはまだありません / カードの COLLECT ボタンで追加できます'));
       cl.forEach(x => { const w = el('div', 'my-r'), b = el('button', 'att-r'); b.type = 'button'; b.append(el('span', 'dt', myDate(x.d || '') + (myTimeOf(x) ? '  ' + myTimeOf(x) : '')), el('span', 't', x.t || '')); b.onclick = () => qGo(x.t || ''); const c = el('button', 'my-x', '\u2715'); c.type = 'button'; c.setAttribute('aria-label', 'COLLECTIONから外す'); c.onclick = () => outThen(w, 'out', 200, () => { const i = COL.findIndex(y => y.k === x.k); if (i >= 0) COL.splice(i, 1); saveCol(); refreshMy(); }); w.append(b, c); diC.append(w); });
+      }
     }
-    {   // MY PLAN
-      if (nx) diP.append(el('div', 'prog-h', nt));   // 次の予定
-    if (!todo.length) diP.append(el('div', 'prog-h', MY.length ? '未完了の予定はありません' : '予定はまだありません / カードの PLAN ボタンで追加できます'));
-    todo.forEach(x => diP.append(row(x, false)));
-    if (dn.length) { const tb = el('button', 'my-dn', myDone ? '完了済を隠す' : '完了済 ' + dn.length + '件を表示'); tb.type = 'button'; tb.onclick = () => { if (myBusy) return; if (myDone) { Array.from(diP.querySelectorAll('.my-r.dn')).forEach(n2 => outThen(n2, 'out', 0, () => {})); myBusy = true; setTimeout(() => { myBusy = false; myDone = false; refreshMy(); }, animOK() ? 200 : 0); } else { myDone = true; myDoneIn = true; refreshMy(); } }; diP.append(tb); if (myDone) dn.forEach(x => diP.append(row(x, true))); }
+    {   // PLAN: 未完了 / 期限切れ / 完了済み
+      diP.append(swRow([['todo', '未完了 ' + up.length], ['od', '期限切れ ' + od.length], ['dn', '完了済み ' + dn.length]], planSw, md => { planSw = md; swSave('su_plan_sw', md); if (md === 'dn') myDoneIn = true; refreshMy(); }));
+      if (planSw === 'od') {
+        if (!od.length) diP.append(el('div', 'prog-h', '期限切れの予定はありません'));
+        od.forEach(x => diP.append(row(x, false)));
+      } else if (planSw === 'dn') {
+        if (!dn.length) diP.append(el('div', 'prog-h', '完了済みの予定はありません'));
+        dn.forEach(x => diP.append(row(x, true)));
+      } else {
+        if (nx) diP.append(el('div', 'prog-h', nt));   // 次の予定
+        if (!up.length) diP.append(el('div', 'prog-h', MY.length ? '未完了の予定はありません' : '予定はまだありません / カードの PLAN ボタンで追加できます'));
+        up.forEach(x => diP.append(row(x, false)));
+      }
     }
     const dP = el('div', 'prog-d'), dC = el('div', 'prog-d'); dP.append(diP); dC.append(diC);
-    const barP = el('div', 'prog-b my'), tot = MY.length;   // 予定: 完了(サブカラー)の進捗に、期限切れ(アクセントカラー)を続けて残す。残りは塗らない
-    if (tot) { const bi = (cls, n) => { if (!n) return; const i = el('i', cls); i.style.width = (n * 100 / tot) + '%'; barP.append(i); }; bi('dn', dn.length); bi('od', od.length); }
-    const barC = el('div', 'prog-b my'); if (colTot) { const ci = el('i', 'col'); ci.style.width = (colN * 100 / colTot) + '%'; barC.append(ci); }   // コレクション: 追加した数 / 対象の総数
+    const barP = el('div', 'prog-b my'), tot = MY.length;   // 予定: 予定あり(ベースカラー)・期限切れ(アクセントカラー)・完了済み(サブカラー)。予定がなければ色なし
+    if (tot) { const bi = (cls, n) => { if (!n) return; const i = el('i', cls); i.style.width = (n * 100 / tot) + '%'; barP.append(i); }; bi('up', up.length); bi('od', od.length); bi('dn', dn.length); }
+    const barC = el('div', 'prog-b my'); if (colTot) { const ci = el('i', 'col'); ci.style.width = (colN * 100 / colTot) + '%'; barC.append(ci); }   // コレクション: 持っている数 / 対象の総数
     const capP = el('div', 'prog-c');
     if (!tot) capP.append(el('span', 'ps', '予定なし'));
-    else {   // 進捗率 = 完了 / 予定の総数。期限切れは、数だけ別に残す
-      const ps = el('span', 'ps'); ps.append(el('span', 'dn', '完了 ' + dn.length), document.createTextNode(' / ' + tot + ' (' + Math.round(dn.length * 100 / tot) + '%)')); if (myPulse) ps.classList.add('pk'); capP.append(ps);
-      if (od.length) { capP.append(document.createTextNode(' / ')); capP.append(el('span', 'ps od', '期限切れ ' + od.length)); }
+    else {   // 未完了 / 期限切れ / 完了済み
+      const ps = el('span', 'ps'); ps.append(document.createTextNode('未完了 ' + up.length + ' / '), el('span', 'od', '期限切れ ' + od.length), document.createTextNode(' / '), el('span', 'dn', '完了済み ' + dn.length)); if (myPulse) ps.classList.add('pk'); capP.append(ps);
     }
-    const capC = el('div', 'prog-c', colTot ? '集めた ' + colN + ' / ' + colTot + ' (' + Math.round(colN * 100 / colTot) + '%)' : '対象のものはまだありません');
+    const capC = el('div', 'prog-c', colTot ? '持ってる ' + COL.length + ' / 持っていない ' + colNot.length + ' (' + Math.round(colN * 100 / colTot) + '%)' : '対象のものはまだありません');
     myNewK = ''; myDoneIn = false; myPulse = false;
     return [{ key: 'plan', name: 'PLAN', bar: barP, cap: capP, dw: dP }, { key: 'col', name: 'COLLECTION', bar: barC, cap: capC, dw: dC }];
   };
