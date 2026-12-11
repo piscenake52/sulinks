@@ -1,7 +1,5 @@
 # SARD UNDERLINKS 資料 02: データの構造と登録の流れ
 
-2026年12月10日更新（12/3〜12/9 の決定を反映。GitHub の main `8594c46` で確認）。
-
 ## 4. データの構造（JSON 5ファイル）
 
 **共通のきまり**: データは `data/<種類>/<種類>.json` に、配列で保存する。**1件1行**。値が空の項目は出力しない。日付は `YYYYMMDD`、時刻は `HHMM`。要素名は、短い英単語にそろえてある。文字コードは UTF-8（BOM なし）、改行は LF。
@@ -18,7 +16,7 @@
 - `album` … RELEASE 系のログがつながる albums の `id`。`ed` … 形態の `id`（品番または URL の名前）。形態ごとに1件のログを持つ。
 - `release` … 旧: 作品名。**後片付けで削除予定**（承認済み。表示の確認後）。
 - 任意で、`yomi`（読み）、`relations`、`display_pc` も、そのまま通る。
-- 廃止: `official`、`src`（出典。12/3 以降に削除。コード内の `i.src` は URL の種類で、別物）。
+- 廃止: `official`、`src`（出典。削除済み。コード内の `i.src` は URL の種類で、別物）。
 - **LINKS の日付とタイトルは、logs だけで表示できる**作りにしている。
 
 **`cat` と絞り込みチップの対応**: LIVE=live / TOUR=tour / RELEASE=release・cd・bd・dvd・digital・musiccard・goods・book・magazine・newspaper / EVENT=event・ticket・anniversary・birthday ほか / TV=tv / RADIO=radio / FUNCTION=fanclub / SNS=sns・youtube / WEB=web。
@@ -41,7 +39,7 @@
 - `t23`・`t24`（tribute 2023・2024）は、その tribute 版の曲の `date` 以降のライブでだけ、tribute 版の曲 `id` を使う。
 - 開場・開演が不明なライブは、開場を空にし、開演を `0000` とする（`id` は日付＋`0000`）。同じ日に2公演あって `id` が重なるときは、2つ目を `0001` とする。
 - 時刻が不明なライブの `members` は、時期から推定する（〜2021/5/27 は4人、〜2024/9/30 は3人、以降は YUA のみ）。公演名・会場が略称しか分からないときは、暫定として登録し、確認する。
-- 12/10 時点で、92公演のうち曲目があるのは61件。2026年のツアー・ライブ、リリースイベント、中止のライブには、曲目がない。
+- 曲目がないライブもある（例: 2026年のツアー・ライブ、リリースイベント、中止のライブ）。件数は `setlist.json` から数える。
 
 ### songs.json（曲）
 
@@ -57,13 +55,12 @@
 - `id`（`v00001` の連番。自動）/ `title` / `url` / `label`（`MV` など。任意）/ `song`（紐づく曲の songs の `id`。曲名で入れても、自動で `id` に置き換わる）/ `lyric`（その動画の歌詞の一部。おすすめの診断で、曲の `lyric` より優先して使う）。
 - 曲ではない映像（Digest・SPOT・生配信など）は、`song` なしで持つ。「X First / Second Studio Live」は、曲 X の videos（label つき）。
 
-### albums.json（作品。12/9 に追加）
+### albums.json（作品）
 
 - `id`（`a00001` の連番。自動）/ `name`（作品名）/ `type`（`album` `single` `digital` `bd` `dvd`）/ `date`（発売日）。
 - `tracks` … 曲の並び。各要素は `{song: 曲ID}`。BD・DVD は `no`・`song`・`type`（`encore` `extra`）・`note`・`disc` を持つ。形態で曲が違うときだけ、その形態に `tracks` を持つ。曲の詳細は songs に残す。
 - `editions` … 形態の配列。`id`（品番または URL の名前）/ `code`（品番）/ `name` / `price`（税込）/ `price_ex`（本体）/ `url` / `note`。
 - BD・DVD は、`discs` と、任意の `live`（setlist の `id`）を持つ。
-- 件数: 29作品（digital 9・album 8・single 7・bd 5）、形態は計50。logs の RELEASE 系50件が、形態ごとに1件で対応する。
 
 ### version.json
 

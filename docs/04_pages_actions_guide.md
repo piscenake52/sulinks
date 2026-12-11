@@ -1,6 +1,6 @@
 # SARD UNDERLINKS 資料 04: 公開と自動処理の仕組み（GitHub Pages / Actions）
 
-2026年12月10日更新（12/9 の main `8594c46` で確認。旧「指示書」を、sulinks 用に圧縮したもの）。コードは、リポジトリが正（`scripts/` `.github/workflows/` `tests/`）。作業の前に、最新版を取得する。
+旧「指示書」を、sulinks 用に圧縮したもの。コードは、リポジトリが正（`scripts/` `.github/workflows/` `tests/`）。作業の前に、最新版を取得する。
 
 ## 1. 役割と流れ
 
@@ -60,17 +60,17 @@
 ## 6. 運用上の注意
 
 - Claude の環境からは、公開ページ（`github.io`）や Blogger の編集画面を開けない。ユーザーに確認を依頼する。
-- この環境から、`git clone https://github.com/piscenake52/sulinks.git` で最新版を取得できる（12/10 に確認。push はできない）。
+- この環境から、`git clone https://github.com/piscenake52/sulinks.git` で最新版を取得できる（push はできない）。
 - Blogger は、貼り付け時に、記号を崩すことがある。貼る部分の日本語の記号は、文字参照にする。
 - main の保護に「Pull request 必須」などを付けない（Actions と helper の書き込みが止まる）。
 - GitHub の API・取得は、回数制限に当たることがある（Actions の結果を、この環境から確認できない場合がある）。
 - 取得できないときは、ユーザーに最新版のアップロードを依頼する（会話に入っている資料のファイルは、古いことがある）。
 - アップロード先: リポジトリ直下（index.html など）は https://github.com/piscenake52/sulinks/upload/main 、データは `/upload/main/data/<種類>`。置いたあとの確認は、Actions（Tests・Publish pages）→ テスト用ページ → Release viewer。
 
-## 7. 現状（2026年12月10日）
+## 7. 現状
 
 - Pages 公開、テスト・本番の公開、Blogger の `loader.txt` への切り替え、helper の Pages 移行（結果表示・token の暗号化保存）、main の保護は、完了・確認済み。
-- 12/9: index.html・adminhelper.html・albums.json・logs.json・songs.json・process-queue.yml・version.yml・add_queue.yml を GitHub に置き、Release viewer を実行した。main の本番の版は `da852549d6560b329db3f47d534d6a7ee4e2b980`（`viewer_release.txt`）。`version.json` の files に albums が入っている。`loader.txt` は変わらず、Blogger の貼り直しは不要。
-- 12/10 時点の main（`8594c46`）の件数: logs 306 / songs 120 / setlist 92（曲目あり 61）/ videos 187 / albums 29作品（50形態）。
-- 未確認: 12/9 以降の、本番の実機の見た目（進捗カード・RELEASE カードの SONGS・BACKUP など）、Actions の最新の実行結果の確認記録。
+- 本番の版は `viewer_release.txt` が正。`version.json` の files に、logs・songs・setlist・videos・albums が入っている。
+- データの件数は、`data/` から数え直す。
+- 未確認: 本番の実機の見た目（進捗カード・RELEASE カードの SONGS・BACKUP など）、Actions の最新の実行結果。
 - 未確認: Blogger の投稿の編集画面の URL、確認に使う端末の種類（スマホ / PC）。
