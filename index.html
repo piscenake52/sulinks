@@ -711,15 +711,15 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     const sid2 = new Map(data.songs.filter(o => o && o.id != null).map(o => [String(o.id), o]));   // 曲IDから曲を引く
     data.setlist.forEach(e => (e.songs || []).forEach(s => { const f = s && s.song != null ? sid2.get(String(s.song)) : null; if (f) { s.title = f.title; if (f.original) s.original = f.original; } }));
     ALB = new Map(data.albums.filter(a => a && a.id).map(a => [a.id, a]));   // 作品IDから作品を引く
-    const SA = new Map(); data.albums.forEach(a => { if (!a || (a.type !== 'album' && a.type !== 'single' && a.type !== 'digital')) return; const ids = new Set((a.tracks || []).map(t => t.song)); (a.editions || []).forEach(e => (e.tracks || []).forEach(t => ids.add(t.song))); ids.forEach(sid => { if (!sid) return; let r = SA.get(sid); if (!r) SA.set(sid, r = { al: [], sg: [] }); (a.type === 'album' ? r.al : r.sg).push(a.name); }); });   // 曲ごとの、収録されている作品(アルバム / シングルと配信)の名前
+    const SA = new Map(); data.albums.forEach(a => { if (!a || (a.type !== 'album' && a.type !== 'single' && a.type !== 'digital')) return; const ids = new Set((a.tracks || []).map(t => t.song)); (a.editions || []).forEach(e => (e.tracks || []).forEach(t => ids.add(t.song))); ids.forEach(sid => { if (!sid) return; let r = SA.get(sid); if (!r) SA.set(sid, r = { al: [], sg: [] }); (a.type === 'album' ? r.al : r.sg).push(a.name); if (/^\d{8}$/.test(a.date || '') && (!r.d || a.date < r.d)) r.d = a.date; }); });   // 曲ごとの、収録されている作品(アルバム / シングルと配信)の名前
     const vids = new Map(); data.videos.forEach(v => { if (v && v.song != null && v.song !== '') { const k = String(v.song); if (!vids.has(k)) vids.set(k, []); vids.get(k).push({ label: v.label, url: v.url, lyric: v.lyric }); } });
     const tours = new Map();
     data.setlist.forEach(e => (e.songs || []).forEach(s => { if (s && s.title) { const k = tkey(s.title); if (!tours.has(k)) tours.set(k, []); tours.get(k).push(e); } }));
     SONGS = []; POOL = [];
     data.songs.forEach(o => {
       const kw = o.keywords || [], vs = vids.get(String(o.id)) || [], al = SA.size ? ((SA.get(o.id) || {}).al || []) : [].concat(o.album || []).map(String).filter(Boolean), sg = SA.size ? ((SA.get(o.id) || {}).sg || []) : [].concat(o.single || []).map(String).filter(Boolean), yo = [].concat(o.yomi || []).map(String).filter(Boolean), ori = [o.original, o.original_title, o.original_year, o.original_work].filter(x => x != null && x !== '').map(String);
-      SONGS.push({ kind: 'song', cats: ['RELEASE'], albums: al, singles: sg, yo, ori, o, title: o.title, date: o.release || '', kw, vs, tours: (tours.get(tkey(o.title)) || []).slice().sort((a, b) => b.setlistid.localeCompare(a.setlistid)),
-        hay: norm([o.title, o.release].concat(kw, vs.map(v => v.label), al, sg, yo, ori).join(' ')) });
+      SONGS.push({ kind: 'song', cats: ['RELEASE'], albums: al, singles: sg, yo, ori, o, title: o.title, date: (SA.get(o.id) || {}).d || o.release || '', kw, vs, tours: (tours.get(tkey(o.title)) || []).slice().sort((a, b) => b.setlistid.localeCompare(a.setlistid)),
+        hay: norm([o.title, (SA.get(o.id) || {}).d || o.release].concat(kw, vs.map(v => v.label), al, sg, yo, ori).join(' ')) });
       if (okUrl(o.link)) POOL.push({ title: o.title, url: o.link, song: o });
       vs.forEach(v => { if (okUrl(v.url)) POOL.push({ title: o.title, label: v.label, url: v.url, lyric: v.lyric, song: o }); });
     });
