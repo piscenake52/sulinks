@@ -1892,9 +1892,9 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   window.addEventListener('scroll', () => { if (lpId >= 0) lpCancel(); }, { passive: true });
   document.addEventListener('click', e => { if (Date.now() - lpDone < 600) { e.stopPropagation(); e.preventDefault(); lpDone = 0; } }, true);   // 長押しのあとに、指を離したときの「押した」扱いは、無かったことにする
   // カードの長押し(1秒): 設定のEDITがSHOWの端末だけ。指を離したときに helper の編集画面を開く
-  let edT1 = 0, edT2 = 0, edId = -1, edX = 0, edY = 0, edLid = '', edReady = false;
+  let edT1 = 0, edT2 = 0, edId = -1, edX = 0, edY = 0, edLid = '', edReady = false, edOpen = false;
   const edUrl = lid => 'https://' + REPO.split('/')[0] + '.github.io/' + REPO.split('/')[1] + '/#edit=logs:' + encodeURIComponent(lid);
-  const edCancel = () => { clearTimeout(edT1); clearTimeout(edT2); edT1 = edT2 = 0; edId = -1; edReady = false; lpR.classList.remove('on'); };
+  const edCancel = () => { clearTimeout(edT1); clearTimeout(edT2); edT1 = edT2 = 0; edId = -1; edReady = false; edOpen = false; lpR.classList.remove('on'); };
   document.addEventListener('pointerdown', e => {
     if (!SET.edit || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     if (edId >= 0 && e.pointerId !== edId) { edCancel(); return; }
@@ -1902,11 +1902,11 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     if (!c || e.target.closest('a, button, input, textarea, select, label, summary, [role=button]') || document.querySelector('dialog[open]')) return;
     edCancel(); edId = e.pointerId; edX = e.clientX; edY = e.clientY; edLid = c.dataset.lid;
     edT1 = setTimeout(() => { lpR.style.left = edX + 'px'; lpR.style.top = edY + 'px'; lpR.classList.remove('go'); lpR.classList.add('on'); }, 250);
-    edT2 = setTimeout(() => { edT1 = edT2 = 0; edReady = true; lpR.classList.remove('on'); lpR.classList.add('go'); setTimeout(() => lpR.classList.remove('go'), 320); try { if (navigator.vibrate) navigator.vibrate(18); } catch (er) {} lpM.textContent = 'EDIT'; lpM.classList.add('on'); clearTimeout(lpTm); lpTm = setTimeout(() => lpM.classList.remove('on'), 1000); }, 1000);
+    edT2 = setTimeout(() => { edT1 = edT2 = 0; lpR.classList.remove('on'); lpR.classList.add('go'); setTimeout(() => lpR.classList.remove('go'), 320); try { if (navigator.vibrate) navigator.vibrate(18); } catch (er) {} const w = window.open(edUrl(edLid), '_blank'); if (w) { w.opener = null; edOpen = true; } else edReady = true; }, 1000);   // 1秒で、すぐ helper を開く。ブロックされたときだけ、指を離したときに開き直す
   }, { passive: true });
   document.addEventListener('pointermove', e => { if (edId === e.pointerId && Math.hypot(e.clientX - edX, e.clientY - edY) > 8) edCancel(); }, { passive: true });
-  document.addEventListener('pointerup', e => { if (e.pointerId !== edId) return; const go = edReady, lid = edLid; edCancel(); if (go) { lpDone = Date.now(); const w = window.open(edUrl(lid), '_blank'); if (w) w.opener = null; else location.assign(edUrl(lid)); } });
-  document.addEventListener('pointercancel', e => { if (e.pointerId === edId) edCancel(); }, { passive: true });
+  document.addEventListener('pointerup', e => { if (e.pointerId !== edId) return; const go = edReady, lid = edLid, opened = edOpen; edCancel(); if (opened) lpDone = Date.now(); else if (go) { lpDone = Date.now(); const w = window.open(edUrl(lid), '_blank'); if (w) w.opener = null; else location.assign(edUrl(lid)); } });
+  document.addEventListener('pointercancel', e => { if (e.pointerId !== edId) return; if (edOpen) lpDone = Date.now(); edCancel(); }, { passive: true });
   window.addEventListener('scroll', () => { if (edId >= 0) edCancel(); }, { passive: true });
   document.addEventListener('contextmenu', e => { if (SET.edit && e.target.closest && e.target.closest('.card[data-lid]')) e.preventDefault(); });
   const hScroller = n => { for (; n && n.nodeType === 1 && n !== document.body; n = n.parentElement) { const c = getComputedStyle(n); if (/(auto|scroll)/.test(c.overflowX) && n.scrollWidth > n.clientWidth + 1) return true; } return false; };   // 横にスクロールできる場所(年・月のボタンの列など)の上の横なぞりは、画面の移動にしない
