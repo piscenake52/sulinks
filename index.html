@@ -517,6 +517,7 @@ body.noanim .day-h,body.shifting .day-h,body.noanim .tour-h,body.shifting .tour-
 #recBtn .un{display:block;font-weight:700;font-size:12px;line-height:1;letter-spacing:.06em;white-space:nowrap;margin:5px 0 1px}   /* おすすめボタンの下の文字: 読みやすい標準のフォント */
 /* ===== カードの展開: 時刻+タイトルだけを見せ、押すと補足が展開(斜めに切り込んで入る) ===== */
 .card.fold{cursor:pointer}
+.card.ed{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .cx{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.2,.9,.25,1)}
 .card.open>.cx{grid-template-rows:1fr}
 .cxi{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:3px;visibility:hidden;transition:visibility 0s .3s}
@@ -693,9 +694,9 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const isFirst = s => /初演|premiere|first/i.test(String(s.type || '') + ' ' + String(s.notes || ''));
   const now = new Date();
   let SONGS = [], ALB = new Map(), SID = new Map(), LIVES = [], INFOS = [], POOL = [], ALL = [], qs = '', src = 'ALL', mode = '', cur = null, tab = 'search', year = '', slYear = '', PLAYED = new Map(), heardSet = null, att = new Set(), attS = new Set(), attX = new Set(), progUpd = () => {}, slOn = [], slAtt = false, attOpen = false, slV = { album: [], single: [], area: [], venue: [], tour: [], song: [] }, slAll = false, SMAP = new Map(), SLMAP = new Map(), ALBUMS = [], SINGLES = [], AREAS = [], VENUES = [], TOURS = [], SONGOPTS = [], recName = '', recRes = null, shown = 0, list = [], done = false, got = new Set(), recApi = {}, rendered = false, animNext = true, calRefresh = () => {};
-  const SET = { rec: true, pt: { plan: true, col: true, song: true, live: true } };   // 設定(ブラウザに保存): レコメンドの表示 / 進捗のカードの4タブ(MY PLAN・MY COLLECTION・HEARD・ATTENDED)ごとの表示
+  const SET = { rec: true, edit: false, pt: { plan: true, col: true, song: true, live: true } };   // 設定(ブラウザに保存): レコメンドの表示 / 進捗のカードの4タブ(MY PLAN・MY COLLECTION・HEARD・ATTENDED)ごとの表示
   const saveSet = () => { try { localStorage.setItem('su_set', JSON.stringify(SET)); } catch (e) {} };
-  try { const o = JSON.parse(localStorage.getItem('su_set') || '{}'); if (o.rec !== undefined) SET.rec = !!o.rec; if (o.pt && typeof o.pt === 'object') Object.keys(SET.pt).forEach(k => { if (o.pt[k] === false) SET.pt[k] = false; }); else if (o.card === false || (o.att === false && o.my === false)) Object.keys(SET.pt).forEach(k => { SET.pt[k] = false; }); } catch (e) {}
+  try { const o = JSON.parse(localStorage.getItem('su_set') || '{}'); if (o.rec !== undefined) SET.rec = !!o.rec; if (o.edit === true) SET.edit = true; if (o.pt && typeof o.pt === 'object') Object.keys(SET.pt).forEach(k => { if (o.pt[k] === false) SET.pt[k] = false; }); else if (o.card === false || (o.att === false && o.my === false)) Object.keys(SET.pt).forEach(k => { SET.pt[k] = false; }); } catch (e) {}
   const pOn = k => SET.pt[k] !== false, pAny = () => Object.keys(SET.pt).some(pOn);   // タブごとの表示 / どれか1つでも表示
   try { recName = localStorage.getItem('su_name') || ''; } catch (e) {}
   try { att = new Set(JSON.parse(localStorage.getItem('su_att') || '[]')); } catch (e) {}
@@ -735,7 +736,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
       const k = [o.date, o.time, o.contents, o.title, o.url].join('_'); if (seen.has(k)) return; seen.add(k);
       const td = o.display_pc || o.title || '', title = flat(td), mem = memNames([].concat(o.groups || [], o.relations || [])), memr = memYomi([].concat(o.groups || [], o.relations || [])), yo = [].concat(o.yomi || []).map(String);
       const crN = [], alb0 = o.album ? ALB.get(o.album) : null; if (alb0) { const e0 = (alb0.editions || []).find(x => x.id === o.ed); ((e0 && e0.tracks) || alb0.tracks || []).forEach(t => { const sg0 = t.song ? SID.get(String(t.song)) : null; if (sg0) [sg0.o.lyricist, sg0.o.composer, sg0.o.arranger].forEach(v => { if (v) crN.push(v); }); }); }   // RELEASEのログ: 収録曲の作詞・作曲・編曲の名前(検索用)
-      INFOS.push({ kind: 'info', live: LV.get(o.setlistid) || null, rel: String(o.release || ''), album: o.album || '', ed: o.ed || '', mem, yo, venue: (LV.get(o.setlistid) || {}).venue || '', open: String((LV.get(o.setlistid) || {}).open || ''), cats: catOf(o.contents, srcOf(o.url)), date: o.date || '', time: o.time || '', title, td, url: o.url, src: srcOf(o.url), contents: o.contents || '', sid: o.setlistid, hay: norm([title, flat(o.title), o.contents, o.date].concat(o.tags || [], o.relations || [], mem, memr, yo, crN).join(' ')) });
+      INFOS.push({ kind: 'info', lid: o.id || '', live: LV.get(o.setlistid) || null, rel: String(o.release || ''), album: o.album || '', ed: o.ed || '', mem, yo, venue: (LV.get(o.setlistid) || {}).venue || '', open: String((LV.get(o.setlistid) || {}).open || ''), cats: catOf(o.contents, srcOf(o.url)), date: o.date || '', time: o.time || '', title, td, url: o.url, src: srcOf(o.url), contents: o.contents || '', sid: o.setlistid, hay: norm([title, flat(o.title), o.contents, o.date].concat(o.tags || [], o.relations || [], mem, memr, yo, crN).join(' ')) });
     });
     const used = new Set(data.logs.map(o => o.setlistid).filter(Boolean)); ALL = INFOS;   // LINKSに出す項目は、すべてlogsの行(曲・ライブはSETLIST画面で見る)
     sugDirty = true; statsDirty = true; buildSl(); if (ready()) { render(); calRefresh(); }
@@ -1066,6 +1067,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const refreshMarks = () => document.querySelectorAll('.card').forEach(markSync);
   const botRow = (c, it, sid) => {   // 一番下の行: MY PLAN と ATTEND(ED)。設定でそれぞれのカードを非表示にしているときは、ボタンも出さない
     const bs = []; if (pOn('plan')) bs.push(myBtn(it)); if (pOn('col') && colTarget(it)) bs.push(colBtn(it)); if (sid && pOn('live') && !CXL.test(String((it && it.title) || ''))) bs.push(attBtn(sid, c));   // 中止・延期の公演には、ATTENDのボタンを出さない
+    if (SET.edit && it && it.lid) { c.dataset.lid = it.lid; c.classList.add('ed'); }   // 長押しで helper の編集画面を開く対象(設定で表示した端末だけ)
     if (bs.length) { const r = el('div', 'act'); bs.forEach(x => r.append(x)); c.append(r); }
     if (sid) c._mk = { k: myKeyOf(it), sid }; markSync(c);
   };
@@ -1866,6 +1868,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   let lpT1 = 0, lpT2 = 0, lpTm = 0, lpId = -1, lpSx = 0, lpSy = 0, lpDone = 0;
   const lpBlank = n => {
     if (!n || n.nodeType !== 1) return false;
+    if (SET.edit && n.closest('.card[data-lid]')) return false;
     if (n.closest('a, button, input, textarea, select, label, summary, [role=button], dialog, .cal-pop, #rz, #sug, .hero-h, .chp, .chip')) return false;
     return !Array.from(n.childNodes).some(c => c.nodeType === 3 && c.textContent.trim());   // 文字そのものの上ではなく、余白(文字のない場所)だけ
   };
@@ -1888,6 +1891,24 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, e => { if (e.pointerId === lpId) lpCancel(); }, { passive: true }));
   window.addEventListener('scroll', () => { if (lpId >= 0) lpCancel(); }, { passive: true });
   document.addEventListener('click', e => { if (Date.now() - lpDone < 600) { e.stopPropagation(); e.preventDefault(); lpDone = 0; } }, true);   // 長押しのあとに、指を離したときの「押した」扱いは、無かったことにする
+  // カードの長押し(1秒): 設定のEDITがSHOWの端末だけ。指を離したときに helper の編集画面を開く
+  let edT1 = 0, edT2 = 0, edId = -1, edX = 0, edY = 0, edLid = '', edReady = false;
+  const edUrl = lid => 'https://' + REPO.split('/')[0] + '.github.io/' + REPO.split('/')[1] + '/#edit=logs:' + encodeURIComponent(lid);
+  const edCancel = () => { clearTimeout(edT1); clearTimeout(edT2); edT1 = edT2 = 0; edId = -1; edReady = false; lpR.classList.remove('on'); };
+  document.addEventListener('pointerdown', e => {
+    if (!SET.edit || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (edId >= 0 && e.pointerId !== edId) { edCancel(); return; }
+    const c = e.target.closest && e.target.closest('.card[data-lid]');
+    if (!c || e.target.closest('a, button, input, textarea, select, label, summary, [role=button]') || document.querySelector('dialog[open]')) return;
+    edCancel(); edId = e.pointerId; edX = e.clientX; edY = e.clientY; edLid = c.dataset.lid;
+    edT1 = setTimeout(() => { lpR.style.left = edX + 'px'; lpR.style.top = edY + 'px'; lpR.classList.remove('go'); lpR.classList.add('on'); }, 250);
+    edT2 = setTimeout(() => { edT1 = edT2 = 0; edReady = true; lpR.classList.remove('on'); lpR.classList.add('go'); setTimeout(() => lpR.classList.remove('go'), 320); try { if (navigator.vibrate) navigator.vibrate(18); } catch (er) {} lpM.textContent = 'EDIT'; lpM.classList.add('on'); clearTimeout(lpTm); lpTm = setTimeout(() => lpM.classList.remove('on'), 1000); }, 1000);
+  }, { passive: true });
+  document.addEventListener('pointermove', e => { if (edId === e.pointerId && Math.hypot(e.clientX - edX, e.clientY - edY) > 8) edCancel(); }, { passive: true });
+  document.addEventListener('pointerup', e => { if (e.pointerId !== edId) return; const go = edReady, lid = edLid; edCancel(); if (go) { lpDone = Date.now(); const w = window.open(edUrl(lid), '_blank'); if (w) w.opener = null; else location.assign(edUrl(lid)); } });
+  document.addEventListener('pointercancel', e => { if (e.pointerId === edId) edCancel(); }, { passive: true });
+  window.addEventListener('scroll', () => { if (edId >= 0) edCancel(); }, { passive: true });
+  document.addEventListener('contextmenu', e => { if (SET.edit && e.target.closest && e.target.closest('.card[data-lid]')) e.preventDefault(); });
   const hScroller = n => { for (; n && n.nodeType === 1 && n !== document.body; n = n.parentElement) { const c = getComputedStyle(n); if (/(auto|scroll)/.test(c.overflowX) && n.scrollWidth > n.clientWidth + 1) return true; } return false; };   // 横にスクロールできる場所(年・月のボタンの列など)の上の横なぞりは、画面の移動にしない
   document.addEventListener('touchstart', e => { const t = e.changedTouches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); skip = !!(e.target.closest && e.target.closest('.cal-pop, input, dialog, #rz')) || hScroller(e.target); }, { passive: true });
   document.addEventListener('touchend', e => {
@@ -2099,9 +2120,10 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
     r.append(p); return r;
   };
 
+  let edUnlock = false, edTaps = 0, edTapT = 0;   // EDITの行は、設定の見出しを続けて7回押したときだけ現れる(開き直すまで)
   const renderSettings = () => {
     const b = $('setbody'); b.textContent = '';
-    const w = el('div', 'rec'); w.append(el('div', 'ttl', 'SETTINGS'));
+    const w = el('div', 'rec'), tt = el('div', 'ttl', 'SETTINGS'); tt.style.cssText = '-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent'; tt.onclick = () => { const n = Date.now(); edTaps = (n - edTapT < 1500) ? edTaps + 1 : 1; edTapT = n; if (edTaps >= 7 && !edUnlock) { edUnlock = true; renderSettings(); } }; w.append(tt);
     const row = (label, opts, cur, fn, hint) => {
       const r = el('div', 'set-r'), seg = el('div', 'seg'); r.append(el('div', 'set-l', label));
       opts.forEach(([v, t]) => { const x = el('button', v === cur ? 'on' : '', t); x.type = 'button'; x.onclick = () => { fn(v); saveSet(); renderSettings(); }; seg.append(x); });
@@ -2112,6 +2134,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
       ptRow('plan', 'PLAN', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6\u3068\u3001\u30ab\u30fc\u30c9\u306e PLAN \u30dc\u30bf\u30f3(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)'),
       ptRow('col', 'COLLECTION', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6\u3068\u3001\u30ab\u30fc\u30c9\u306e COLLECT \u30dc\u30bf\u30f3(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)'),
       ptRow('song', 'HEARD', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6\u3068\u3001\u30bb\u30c3\u30c8\u30ea\u30b9\u30c8\u306e\u30dd\u30c3\u30d7\u30a2\u30c3\u30d7\u306e\u66f2\u3054\u3068\u306e + HEARD \u30dc\u30bf\u30f3(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)'),
+      ...(SET.edit || edUnlock ? [row('EDIT', [['show', 'SHOW'], ['hide', 'HIDE']], SET.edit ? 'show' : 'hide', v => { SET.edit = v === 'show'; render(); }, 'カードを1秒長押しして helper の編集画面を開く(自分の端末だけ / 既定は HIDE)')] : []),
       ptRow('live', 'ATTENDED', '\u9032\u6357\u30ab\u30fc\u30c9\u306e\u30bf\u30d6\u3068\u3001\u30ab\u30fc\u30c9\u3084\u30dd\u30c3\u30d7\u30a2\u30c3\u30d7\u306e + ATTEND \u30dc\u30bf\u30f3(\u8a18\u9332\u306f\u6d88\u3048\u307e\u305b\u3093)'), bkBlock());
     b.append(w);
   };
@@ -2255,7 +2278,7 @@ html::-webkit-scrollbar-thumb:hover{background:var(--line)}
   const arr = v => Array.isArray(v) ? v : (v == null || v === '' ? [] : [v]);
   // 英単語キーのJSONを、画面側の内部名に変換する
   const NORM = {
-    logs: o => ({ date: o.date, time: o.time, contents: String(o.cat || '').toUpperCase(), title: o.title, url: o.url, groups: o.members, relations: o.relations, tags: o.tags, release: o.release, yomi: o.yomi, display_pc: o.display_pc, setlistid: o.live, album: o.album, ed: o.ed }),
+    logs: o => ({ id: o.id, date: o.date, time: o.time, contents: String(o.cat || '').toUpperCase(), title: o.title, url: o.url, groups: o.members, relations: o.relations, tags: o.tags, release: o.release, yomi: o.yomi, display_pc: o.display_pc, setlistid: o.live, album: o.album, ed: o.ed }),
     setlist: e => ({ setlistid: e.id, title: e.title, venue: e.venue, area: e.area, cat: e.cat, kind: e.kind, tour: e.tour, member: e.members, open: e.open, yomi: e.yomi, songs: arr(e.songs).map(s => s && typeof s === 'object' ? { order: s.no, song: s.song, title: s.title, type: s.type, notes: s.note } : s) }),
     songs: o => { const rl = arr(o.release), og = o.original || {}; return { id: o.id, title: o.title, yomi: o.yomi, release: o.date, keywords: o.keywords, link: o.url, utanet: o.lyricsid, lyric: o.lyric, album: rl.filter(x => x && x.type === 'album').map(x => x.name), single: rl.filter(x => x && x.type === 'single').map(x => x.name), original: og.name, original_title: og.title, original_year: og.year, original_work: og.work, lyricist: o.lyricist, composer: o.composer, arranger: o.arranger }; },
     videos: o => ({ id: o.id, title: o.title, label: o.label, url: o.url, song: o.song, lyric: o.lyric }),
