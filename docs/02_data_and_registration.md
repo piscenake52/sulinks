@@ -14,7 +14,6 @@
 - `tags` … 検索に使う任意のタグの配列。
 - `live` … つながる setlist の `id`（12桁）。`cat` が live・tour・event のログの登録で、自動で入る。
 - `album` … RELEASE 系のログがつながる albums の `id`。`ed` … 形態の `id`（品番または URL の名前）。形態ごとに1件のログを持つ。
-- `release` … 旧: 作品名。**後片付けで削除予定**（承認済み。表示の確認後）。
 - 任意で、`yomi`（読み）、`relations`、`display_pc` も、そのまま通る。
 - 廃止: `official`、`src`（出典。削除済み。コード内の `i.src` は URL の種類で、別物）。
 - **LINKS の日付とタイトルは、logs だけで表示できる**作りにしている。
@@ -47,7 +46,7 @@
 - `lyricist`（作詞）/ `composer`（作曲）/ `arranger`（編曲）… 複数人は「 / 」区切り。106曲に入っている（Gemini 作成のデータで、出典は未確認）。
 - `original` … カバー曲の原曲（`name` `title` `year` `work`）。洋楽などは `name` だけ。
 - `keywords`（歌詞のキーワード）、`lyricsid`（歌ネットの曲番号。番号だけ）は、現在は未入力。
-- 旧: `release` `{name, type}` と `date`（発売日）。**後片付けで削除予定**。`date` はカレンダーの REL の印と配色に使っているため、削除の前に、index.html で albums から求める形に変える。
+- `release` と `date` は廃止。曲の発売日は、index.html が albums から求める（収録作品の最も早い発売日）。
 - tribute の版は、別の曲として持つ（例 `揺れる想い [tribute 2023]`）。
 
 ### videos.json（動画）
@@ -89,6 +88,8 @@
 - 入力補助: メンバーは自由入力とチェックボックス、日付と時間はピッカーと自動整形。logs と setlist の TITLE は複数行（Enter で改行）。マスタを読み込んで、曲名・会場・ツアー・エリアの候補を出し、会場からエリアを自動で補う。LIVE ID の自動設定を表示する。kind は cat ごとの候補。URL は、送る前に整形する。
 - LOGS は、`cat` を選ぶと、必要な欄だけが出る（live・tour・event は会場・エリア・kind・tour・開場・曲目、release 系は ALBUM と ED、youtube は label と曲名）。入力チェック: live 系は TIME 必須、tour は TOUR 必須、動画は URL 必須、など。
 - ALBUMS タブ: ID・NAME・TYPE・DATE・LIVE・DISCS・EDITIONS（1行: 形態名 | 品番 | 値段 | 本体 | URL | 備考。形態の ID は URL の名前から自動）・TRACKS（1行: 曲名 | type | note | disc。形態ごとの曲順は `@形態ID` の行から）。「既存の作品を読み込む」ボタンがある。
+- SONGS タブには、DATE と RELEASE の欄はない（曲の発売日は albums から求める）。
 - 未実装: 重複の警告、点検（未登録の参照の一覧）。
+- 編集の読み込み: URL の末尾が `#edit=logs:<ID>` のとき、`data/logs/logs.json` から読み込んで LOGS タブに展開する（ライブ系は setlist の会場・エリア・kind・tour・開場も、動画は label と曲名も）。送信は同じ ID で更新する。欄にない項目（`relations` など）は保持する。SONGS（曲目）は展開せず、空のまま送ると既存の曲目は変わらない。編集中は、上部に「編集中」の表示と「編集をやめる」ボタンを出す。
 
 **JSON の書式**: 既存のファイルの書式（1件1行）を保つ。process-queue.yml は、登録で書式を変えない書き出し方にする。
