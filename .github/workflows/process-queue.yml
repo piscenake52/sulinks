@@ -157,20 +157,27 @@ jobs:
                   err = None; CREATED.clear()
                   try:
                       item = json.load(open(f, encoding='utf-8'))['item']
-                      assert isinstance(item, dict) and all(item.get(r) for r in REQ[kind] if r != 'id' or kind == 'setlist')
-                      if kind == 'albums': norm_album(item)
-                      if kind == 'logs':
-                          if not item.get('id'):
-                              item['id'] = 'L' + hashlib.sha1('|'.join(str(item.get(k) or '') for k in ('date', 'time', 'cat', 'title', 'url')).encode('utf-8')).hexdigest()[:10]
-                          fan_out(item)
-                      arr = D[kind]; i = find(kind, item)
-                      if i is not None:
-                          if kind in PFX: item = {'id': arr[i]['id'], **{k: v for k, v in item.items() if k != 'id'}}
-                          arr[i] = item                            # 同じレコードは上書き(更新)
+                      assert isinstance(item, dict)
+                      if item.get('_delete'):   # 削除(logs だけ): id のログを logs.json から外す。setlist・videos・albums は残す
+                          assert kind == 'logs' and item.get('id'), 'delete needs kind logs and id'
+                          n0 = len(D['logs']); D['logs'] = [o for o in D['logs'] if o.get('id') != item['id']]
+                          assert len(D['logs']) < n0, 'id not found: ' + str(item['id'])
+                          dst = 'processed'; changed = True
                       else:
-                          if kind in PFX and not item.get('id'): item = {'id': seq(kind), **item}
-                          arr.append(item)
-                      dst = 'processed'; changed = True
+                          assert all(item.get(r) for r in REQ[kind] if r != 'id' or kind == 'setlist')
+                          if kind == 'albums': norm_album(item)
+                          if kind == 'logs':
+                              if not item.get('id'):
+                                  item['id'] = 'L' + hashlib.sha1('|'.join(str(item.get(k) or '') for k in ('date', 'time', 'cat', 'title', 'url')).encode('utf-8')).hexdigest()[:10]
+                              fan_out(item)
+                          arr = D[kind]; i = find(kind, item)
+                          if i is not None:
+                              if kind in PFX: item = {'id': arr[i]['id'], **{k: v for k, v in item.items() if k != 'id'}}
+                              arr[i] = item                            # 同じレコードは上書き(更新)
+                          else:
+                              if kind in PFX and not item.get('id'): item = {'id': seq(kind), **item}
+                              arr.append(item)
+                          dst = 'processed'; changed = True
                   except Exception as e:
                       err = (type(e).__name__ + (': ' + str(e) if str(e) else ' (required field missing or bad format)'))[:300]
                       dst = 'failed'                               # 構造不正は failed へ退避(再送しても同じなので止める)
