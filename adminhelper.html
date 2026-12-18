@@ -200,6 +200,9 @@ window.onbeforeunload=function(){if(Q.length)return'\u672a\u9001\u4fe1\u306e\u30
 var EDIT=null;
 function clearEdit(){EDIT=null;var b=document.getElementById('editbar');if(b)b.remove()}
 function setv(k,v){var e=document.getElementById('f_'+k);if(!e)return;e.value=v==null?'':v;['input','change'].forEach(function(n){e.dispatchEvent(new Event(n,{bubbles:true}))})}
+function delSend(dest){if(!EDIT)return;var t=EDIT.title.replace(/\n/g,' ');if(!confirm('\u3053\u306e\u30ed\u30b0\u3092\u524a\u9664\u3057\u307e\u3059(setlist \u3068 videos \u306f\u6b8b\u308a\u307e\u3059)\n\n'+t+'\n\n\u3088\u308d\u3057\u3044\u3067\u3059\u304b?'))return;var it={id:EDIT.id,_delete:true};
+if(dest==='issue'){var u='https://github.com/'+cfg().repo+'/issues/new?template=add_queue.yml&title='+encodeURIComponent('[QUEUE] logs [DELETE] '+t)+'&kind=logs&item='+encodeURIComponent(JSON.stringify(it));var w=window.open(u,'_blank');if(!w){say('\u30dd\u30c3\u30d7\u30a2\u30c3\u30d7\u304c\u30d6\u30ed\u30c3\u30af\u3055\u308c\u307e\u3057\u305f\u3002\u8a31\u53ef\u3057\u3066\u304b\u3089\u3082\u3046\u4e00\u5ea6\u62bc\u3057\u3066\u304f\u3060\u3055\u3044','err');return}w.opener=null;clearEdit();form();say('GitHub \u306e\u753b\u9762\u3092\u958b\u304d\u307e\u3057\u305f / \u5185\u5bb9\u306f\u5909\u3048\u305a\u306b\u9001\u4fe1\u3057\u3066\u304f\u3060\u3055\u3044','ok');return}
+Q.push({kind:'logs',path:newPath('logs'),body:b64(JSON.stringify({item:it})),title:'[DELETE] '+t,tries:0,st:'wait',next:0});save();clearEdit();form();say('\u30ad\u30e5\u30fc\u306b\u8ffd\u52a0\u3057\u307e\u3057\u305f(\u524a\u9664)','ok');run()}
 async function startEdit(){var m=location.hash.match(/^#edit=logs:([A-Za-z0-9_-]+)$/);if(!m)return;var id=m[1],c=cfg();
 try{var r=await fetch('https://raw.githubusercontent.com/'+c.repo+'/'+c.br+'/data/logs/logs.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;var arr=await r.json();
 var rec=arr.filter(function(x){return x.id===id})[0];if(!rec){say('\u7de8\u96c6\u3059\u308b\u6295\u7a3f\u304c\u898b\u3064\u304b\u308a\u307e\u305b\u3093: '+id,'err');return}
@@ -211,12 +214,12 @@ if(sl){setv('_live.venue',sl.venue);setv('_live.area',sl.area);setv('_live.kind'
 var vd=(MD.vd||[]).filter(function(v){return rec.url&&v.url===rec.url})[0];
 if(vd){setv('_video.label',vd.label);setv('_video.song',vd.song?((MD.sid||{})[vd.song]||vd.song):'')}
 var H=['id','date','time','cat','title','url','members','tags','live','album','ed'],keep={};Object.keys(rec).forEach(function(k){if(H.indexOf(k)<0)keep[k]=rec[k]});
-EDIT={id:id,keep:keep};
+EDIT={id:id,keep:keep,title:String(rec.title||'')};
 var bar=document.createElement('div');bar.id='editbar';bar.className='box';
 var tx=document.createElement('div');tx.textContent='\u7de8\u96c6\u4e2d: '+String(rec.title||'').replace(/\n/g,' ')+' ('+id+')';
 var nt=document.createElement('div');nt.style.cssText='font-size:12px;color:#9ca3af;margin-top:4px';nt.textContent='\u76f4\u3057\u3066 \u8ffd\u52a0(\u30ad\u30e5\u30fc\u3078) \u3092\u62bc\u3059\u3068\u3001\u540c\u3058 ID \u3067\u66f4\u65b0\u3055\u308c\u307e\u3059 / SONGS(\u66f2\u76ee)\u306f\u7a7a\u306e\u307e\u307e\u3067\u3001\u65e2\u5b58\u306e\u66f2\u76ee\u306f\u5909\u308f\u308a\u307e\u305b\u3093';
 var bt=document.createElement('button');bt.type='button';bt.style.marginTop='8px';bt.textContent='\u7de8\u96c6\u3092\u3084\u3081\u308b';bt.onclick=function(){clearEdit();form();say('','')};
-bar.append(tx,nt,bt);$('#f').before(bar);say('','');window.scrollTo(0,0)}catch(e){say('\u7de8\u96c6\u3059\u308b\u6295\u7a3f\u3092\u8aad\u307f\u8fbc\u3081\u307e\u305b\u3093\u3067\u3057\u305f','err')}}
+var d1=document.createElement('button'),d2=document.createElement('button');d1.type=d2.type='button';d1.textContent='\u524a\u9664(\u30ad\u30e5\u30fc\u3078)';d2.textContent='\u524a\u9664(ISSUE\u3067\u9001\u4fe1)';d1.style.cssText=d2.style.cssText='margin:8px 0 0 6px;border-color:#f87171;color:#f87171';d1.onclick=function(){delSend('queue')};d2.onclick=function(){delSend('issue')};bar.append(tx,nt,bt,d1,d2);$('#f').before(bar);say('','');window.scrollTo(0,0)}catch(e){say('\u7de8\u96c6\u3059\u308b\u6295\u7a3f\u3092\u8aad\u307f\u8fbc\u3081\u307e\u305b\u3093\u3067\u3057\u305f','err')}}
 setInterval(run,5000);form();draw();run();loadMaster().then(startEdit,startEdit);window.addEventListener('hashchange',startEdit);
 })();
 </script></div>
