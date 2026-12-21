@@ -44,7 +44,7 @@
 | token | Fine-grained（対象は `sulinks` だけ、Contents の Read and write だけ、期限つき）。`api.github.com` 以外に送らない。パスフレーズを入れて保存すると、暗号化（PBKDF2-SHA256 250000回 → AES-GCM）。開くたびに unlock |
 | 送信 | Contents API で、一意な名前のファイルを PUT。通信エラー・409・429・5xx は再試行。401 / 403 / 404 / 422 は原因を表示 |
 | タブ | LOGS / SONGS / SETLIST / VIDEOS / ALBUMS / SETTINGS（ブラウザのタブ名は SU helper） |
-| 編集の読み込み | URL の末尾が `#edit=logs:<ID>` のとき、`data/logs/logs.json` を読み込んで LOGS タブに展開し、同じ ID で更新できる |
+| 編集の読み込み | URL の末尾が `#edit=logs:<ID>` のとき、`data/logs/logs.json` を読み込んで LOGS タブに展開し、同じ ID で更新できる。削除（`_delete`）も送れる |
 | 結果表示 | `data/results/<queue のファイル名>` を、4秒ごと・最大約3分確認し、RESULTS に表示（実機で確認済み） |
 | 未実装 | 重複の警告、点検（未登録の参照の一覧） |
 

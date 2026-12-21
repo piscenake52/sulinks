@@ -75,7 +75,7 @@
 **process-queue.yml の処理**（push・Issue の作成/編集・手動で動く。1つずつ順に処理する）
 
 1. Issue のときは、本文から `kind` と `item` を取り出して、キューのファイルにする。**処理するのは、リポジトリの持ち主・メンバー・共同作業者が作った、タイトルが `[QUEUE]` の Issue だけ。**
-2. キューのファイルを、種類ごとに、メインの JSON に取り込む。**albums を先に処理する**（同じ回の logs が作品を参照できるように）。同じ `id`（songs は同じ曲名、videos は同じ URL、albums は同じ ID か同じ作品名）は上書き、無ければ追加。形式が不正なものは `failed/` に移す。必須項目は、logs=date・cat・title、songs=title、setlist=id・title、videos=title・url、albums=name・type・date。
+2. キューのファイルを、種類ごとに、メインの JSON に取り込む。**albums を先に処理する**（同じ回の logs が作品を参照できるように）。同じ `id`（songs は同じ曲名、videos は同じ URL、albums は同じ ID か同じ作品名）は上書き、無ければ追加。形式が不正なものは `failed/` に移す。必須項目は、logs=date・cat・title、songs=title、setlist=id・title、videos=title・url、albums=name・type・date。 **削除**: item が `{"id": "<ログのID>", "_delete": true}` のとき、`logs.json` から該当 ID を削除する。対象は logs だけ。logs 以外、ID なし、ID が見つからない場合は、`failed/` に移して結果にエラーを出す。
 3. **logs 起点の一括登録**: ログに `_live`（会場・開場・曲目など）、`_video`（label・曲）が付いていると、setlist・videos も一緒に登録する。setlist の `id` は日付＋時刻（`time` が必要）。setlist の `cat` は、ログの `cat` に合わせる。旧 `_release` は使わない。
 4. **RELEASE 系のログ**は、`album`（作品名か ID）と `ed`（形態の ID・品番・名前）で、albums の ID に直す。作品や形態が見つからないとき、形態が複数あるのに `ed` がないときは、登録せずエラーにする。
 5. setlist と videos と albums の曲名は、songs の `id` に置き換える。songs に無い曲名は、曲名だけの songs を自動で作る（結果の `notes` に出る）。
@@ -90,6 +90,6 @@
 - ALBUMS タブ: ID・NAME・TYPE・DATE・LIVE・DISCS・EDITIONS（1行: 形態名 | 品番 | 値段 | 本体 | URL | 備考。形態の ID は URL の名前から自動）・TRACKS（1行: 曲名 | type | note | disc。形態ごとの曲順は `@形態ID` の行から）。「既存の作品を読み込む」ボタンがある。
 - SONGS タブには、DATE と RELEASE の欄はない（曲の発売日は albums から求める）。
 - 未実装: 重複の警告、点検（未登録の参照の一覧）。
-- 編集の読み込み: URL の末尾が `#edit=logs:<ID>` のとき、`data/logs/logs.json` から読み込んで LOGS タブに展開する（ライブ系は setlist の会場・エリア・kind・tour・開場も、動画は label と曲名も）。送信は同じ ID で更新する。欄にない項目（`relations` など）は保持する。SONGS（曲目）は展開せず、空のまま送ると既存の曲目は変わらない。編集中は、上部に「編集中」の表示と「編集をやめる」ボタンを出す。
+- 編集の読み込み: URL の末尾が `#edit=logs:<ID>` のとき、`data/logs/logs.json` から読み込んで LOGS タブに展開する（ライブ系は setlist の会場・エリア・kind・tour・開場も、動画は label と曲名も）。送信は同じ ID で更新する。欄にない項目（`relations` など）は保持する。SONGS（曲目）は展開せず、空のまま送ると既存の曲目は変わらない。編集中は、上部に「編集中」の表示と「編集をやめる」ボタンを出す。 編集画面に、削除ボタン（キューへ / ISSUEで送信）を出す。押すと、タイトルを示した確認のダイアログが出て、OK で上の削除の item を送る。
 
 **JSON の書式**: 既存のファイルの書式（1件1行）を保つ。process-queue.yml は、登録で書式を変えない書き出し方にする。
